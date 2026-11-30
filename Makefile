@@ -1,6 +1,6 @@
 # Indusense - commandes du projet. `make help` pour la liste.
 .DEFAULT_GOAL := help
-.PHONY: help env up down ps logs migrate revision bronze api test
+.PHONY: help env up down ps logs migrate revision schemas contracts bronze api test
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -27,6 +27,14 @@ migrate: ## Applique les migrations Alembic
 
 revision: ## Génère une migration depuis les modèles (make revision m="message")
 	uv run alembic revision --autogenerate -m "$(m)"
+
+# --- Contrats de données ----------------------------------------------------
+schemas: ## Régénère les JSON Schema des contrats depuis les modèles
+	uv run python -m indusense.contracts.bronze
+
+contracts: ## Valide tous les contrats config/bronze/*.yml
+	@uv run python -c "from indusense.contracts.bronze import load_bronze_contracts as l; \
+	[print(f'OK  {p}  ->  {c.qualified_table} (v{c.version})') for p, c in l('config/bronze').items()]"
 
 # --- Pipeline ---------------------------------------------------------------
 bronze: ## Ingestion BRONZE

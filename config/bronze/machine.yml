@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../schema/bronze.v2.schema.json
+version: "2.0.0"
+kind: BRONZE
+description: >-
+  Référentiel des machines (caractéristiques, capacités, localisation,
+  criticité), extrait des INSERT du script machine.sql.
+
+source:
+  path: data/incoming/machine.sql
+  format: SQL
+  encoding: utf-8
+  timezone: null # aucune colonne horodatée dans les données insérées
+  sql:
+    table: machine
+    dialect: postgres
+
+target:
+  schema: bronze
+  table: machine
+  natural_key: [machine_code]
+
+columns:
+  - source_name: machine_code
+    type: IDENTIFIER
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Identifiant de la machine (MACH-01…).
+
+  - source_name: commissioning_date
+    type: DATE
+    nullable: false
+    description: Date de mise en service.
+
+  - source_name: max_daily_capacity
+    type: NUMBER
+    silver_type: INTEGER
+    unit: PIECE_PER_DAY
+    nullable: false
+    description: Capacité maximale journalière.
+
+  - source_name: max_hourly_capacity_pieces
+    type: NUMBER
+    silver_type: INTEGER
+    unit: PIECE_PER_HOUR
+    nullable: false
+    description: Capacité maximale horaire.
+
+  - source_name: model
+    type: TEXT
+    nullable: false
+    description: Modèle de machine (InduPress-X1…).
+
+  - source_name: production_line
+    type: TEXT
+    nullable: false
+    description: Ligne de production.
+
+  - source_name: location
+    type: TEXT
+    nullable: false
+    description: Atelier.
+
+  - source_name: criticality
+    type: TEXT
+    nullable: false
+    description: Criticité (LOW, MEDIUM, HIGH).
+
+transformations:
+  - code: ENC
+    columns: [criticality]
+    method: ordinal
+    params: {order: [LOW, MEDIUM, HIGH]}
+    reason: Criticité ordinale, exploitable en feature.
+
+open_questions:
+  - "Le script déclare is_active, created_at et updated_at (valeurs par défaut de la base) mais ne les insère pas : sont-ils utiles au projet ?"
+  - "max_daily_capacity ≈ 16 × max_hourly_capacity_pieces : la journée de production compte-t-elle 16 heures ?"

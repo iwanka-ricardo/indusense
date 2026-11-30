@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contrat BRONZE v2",
+  "$defs": {
+    "Column": {
+      "additionalProperties": false,
+      "properties": {
+        "source_name": {
+          "description": "Nom exact dans la source",
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "target_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nom en BRONZE ; par défaut source_name (qui doit alors être un identifiant)"
+        },
+        "type": {
+          "$ref": "#/$defs/ColumnType"
+        },
+        "silver_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nom harmonisé prévu en SILVER"
+        },
+        "silver_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Type SQL cible prévu en SILVER",
+          "title": "Silver Type"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "nullable": {
+          "default": true,
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "pii": {
+          "default": false,
+          "description": "Donnée personnelle : pseudonymisation (ANO) obligatoire",
+          "title": "Pii",
+          "type": "boolean"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "source_name",
+        "type"
+      ],
+      "title": "Column",
+      "type": "object"
+    },
+    "ColumnType": {
+      "description": "Type déclaré d'une colonne source (indicatif, confirmé en SILVER).",
+      "enum": [
+        "TEXT",
+        "NUMBER",
+        "DATE",
+        "TIME",
+        "TIMESTAMP",
+        "TIMESTAMPTZ",
+        "BOOLEAN",
+        "IDENTIFIER"
+      ],
+      "title": "ColumnType",
+      "type": "string"
+    },
+    "CsvOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "field_delimiter": {
+          "default": ",",
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Field Delimiter",
+          "type": "string"
+        },
+        "quote_char": {
+          "default": "\"",
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Quote Char",
+          "type": "string"
+        },
+        "has_header": {
+          "default": true,
+          "title": "Has Header",
+          "type": "boolean"
+        }
+      },
+      "title": "CsvOptions",
+      "type": "object"
+    },
+    "Identifier": {
+      "description": "Identifiant SQL en minuscules",
+      "maxLength": 59,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Chemin relatif à la racine du projet",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/$defs/SourceFormat"
+        },
+        "encoding": {
+          "default": "utf-8",
+          "title": "Encoding",
+          "type": "string"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fuseau IANA des horodatages sources ; null = inconnu (aucune conversion)",
+          "title": "Timezone"
+        },
+        "csv": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CsvOptions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sql": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SqlOptions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "path",
+        "format"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SourceFormat": {
+      "enum": [
+        "CSV",
+        "SQL"
+      ],
+      "title": "SourceFormat",
+      "type": "string"
+    },
+    "SqlOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Table dont on extrait les INSERT dans le script SQL"
+        },
+        "dialect": {
+          "default": "postgres",
+          "title": "Dialect",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "title": "SqlOptions",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/Identifier",
+          "default": "bronze"
+        },
+        "table": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "natural_key": {
+          "description": "Colonnes (target_name) identifiant un événement métier",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Natural Key",
+          "type": "array"
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "title": "Target",
+      "type": "object"
+    },
+    "Transformation": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/TransformationCode"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colonne produite en SILVER, le cas échéant"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Méthode retenue ; null = à définir avec le métier",
+          "title": "Method"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "reason": {
+          "description": "Justification (principe d'explicabilité)",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "status": {
+          "const": "declared",
+          "default": "declared",
+          "description": "Toujours 'declared' en BRONZE : la transformation n'est pas exécutée",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "columns",
+        "reason"
+      ],
+      "title": "Transformation",
+      "type": "object"
+    },
+    "TransformationCode": {
+      "description": "Transformations déclarées en BRONZE, exécutées en SILVER (document §3.8).",
+      "enum": [
+        "MERGE",
+        "NORM",
+        "STD",
+        "ENC",
+        "ANO",
+        "DEL",
+        "IMP",
+        "OUT"
+      ],
+      "title": "TransformationCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version sémantique du contrat",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Version",
+      "type": "string"
+    },
+    "kind": {
+      "const": "BRONZE",
+      "title": "Kind",
+      "type": "string"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "target": {
+      "$ref": "#/$defs/Target"
+    },
+    "columns": {
+      "items": {
+        "$ref": "#/$defs/Column"
+      },
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+    },
+    "transformations": {
+      "items": {
+        "$ref": "#/$defs/Transformation"
+      },
+      "title": "Transformations",
+      "type": "array"
+    },
+    "open_questions": {
+      "description": "Décisions métier à confirmer avant SILVER",
+      "items": {
+        "type": "string"
+      },
+      "title": "Open Questions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "source",
+    "target",
+    "columns"
+  ],
+  "type": "object"
+}

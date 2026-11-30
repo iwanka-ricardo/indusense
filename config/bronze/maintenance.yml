@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../schema/bronze.v2.schema.json
+version: "2.0.0"
+kind: BRONZE
+description: >-
+  Historique des interventions de maintenance (proactives et réactives),
+  extrait des INSERT du script machine.sql.
+
+source:
+  path: data/incoming/machine.sql
+  format: SQL
+  encoding: utf-8
+  timezone: UTC # les valeurs portent un décalage explicite '+00'
+  sql:
+    table: maintenance
+    dialect: postgres
+
+target:
+  schema: bronze
+  table: maintenance
+  natural_key: [maintenance_id]
+
+columns:
+  - source_name: maintenance_id
+    type: IDENTIFIER
+    silver_type: INTEGER
+    nullable: false
+    description: Identifiant de l'intervention.
+
+  - source_name: machine_code
+    type: IDENTIFIER
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Machine concernée (référentiel machine.machine_code).
+
+  - source_name: maintenance_at
+    type: TIMESTAMPTZ
+    silver_type: TIMESTAMPTZ
+    nullable: false
+    description: Date et heure de l'intervention (avec décalage horaire).
+
+  - source_name: maintenance_type
+    type: TEXT
+    nullable: false
+    description: Type d'intervention (proactive, reactive).
+
+  - source_name: action_type
+    type: TEXT
+    nullable: false
+    description: Action réalisée.
+
+  - source_name: component
+    type: TEXT
+    nullable: false
+    description: Composant concerné.
+
+  - source_name: description
+    type: TEXT
+    nullable: false
+    description: Description libre de l'intervention.
+
+  - source_name: related_incident_id
+    type: IDENTIFIER
+    silver_type: VARCHAR(16)
+    description: Incident à l'origine de l'intervention (NULL pour une intervention proactive).
+
+  - source_name: duration_hours
+    type: NUMBER
+    silver_type: NUMERIC(6,2)
+    unit: HOUR
+    nullable: false
+    description: Durée de l'intervention.
+
+transformations:
+  - code: STD
+    columns: [related_incident_id]
+    reason: >-
+      Clé étrangère vers releves_incidents.incident_id : vérifier en SILVER que
+      chaque référence existe (relation incidents -> maintenances, §4.3).
+
+  - code: NORM
+    columns: [component, description]
+    reason: Harmoniser les libellés libres.
+
+  - code: ENC
+    columns: [maintenance_type]
+    reason: Variable catégorielle (proactive / reactive) à encoder selon l'usage.
+
+open_questions:
+  - "Chaque related_incident_id renseigné existe-t-il dans releves_incidents ?"
+  - "Une intervention marque-t-elle un changement de régime à respecter lors de l'imputation (pas de propagation à travers une maintenance) ?"
