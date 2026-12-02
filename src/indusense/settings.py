@@ -6,6 +6,7 @@ ailleurs (ni dans alembic.ini, ni dans le code).
 """
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,6 +22,11 @@ class Settings(BaseSettings):
     db_name: str = "indusense_db"
     db_user: str = "indusense_user"
     db_password: SecretStr = SecretStr("dbpassword")
+
+    # Racine du projet (les chemins des contrats et des sources y sont relatifs)
+    project_dir: Path = Path(".")
+    # Contrats BRONZE : décrivent les sources ET génèrent les tables bronze.*
+    contracts_dir: Path = Path("config/bronze")
 
     # Clé de pseudonymisation HMAC-SHA-256 (SILVER, opération ANO)
     pseudonymization_key: SecretStr | None = None

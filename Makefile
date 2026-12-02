@@ -1,6 +1,6 @@
 # Indusense - commandes du projet. `make help` pour la liste.
 .DEFAULT_GOAL := help
-.PHONY: help env up down ps logs migrate revision schemas contracts bronze api test
+.PHONY: help env up down ps logs migrate revision check-schema schemas contracts bronze api test
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -25,8 +25,11 @@ logs: ## Logs des services (make logs s=db pour un seul service)
 migrate: ## Applique les migrations Alembic
 	uv run alembic upgrade head
 
-revision: ## Génère une migration depuis les modèles (make revision m="message")
-	uv run alembic revision --autogenerate -m "$(m)"
+revision: ## Génère une migration depuis les modèles (make revision m="message" [id=0003])
+	uv run alembic revision --autogenerate -m "$(m)" $(if $(id),--rev-id $(id),)
+
+check-schema: ## Vérifie que la base correspond aux modèles et contrats (aucune migration en attente)
+	uv run alembic check
 
 # --- Contrats de données ----------------------------------------------------
 schemas: ## Régénère les JSON Schema des contrats depuis les modèles
