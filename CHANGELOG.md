@@ -1,0 +1,41 @@
+# Changelog
+
+Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ;
+versions : [SemVer](https://semver.org/lang/fr/).
+
+## [0.1.0] - 2026-12-02 — BRONZE : ingestion des données brutes
+
+### Ajouté
+
+- **Infrastructure** : Docker Compose (PostgreSQL 15, pgAdmin, Prometheus,
+  Alertmanager, Grafana), configuration unique `indusense.settings` (`.env`),
+  Alembic seul outil d'évolution du schéma (schémas `meta`, `bronze`, `silver`, `gold`),
+  `Makefile`.
+- **Empreintes** : SHA-256 des fichiers (`_source_hash`) et des lignes (`_row_hash`,
+  sérialisation `json-array-utf8-v1`), HMAC-SHA-256 pour la pseudonymisation.
+- **Contrats YAML v2** pour `telemetry`, `releves_incidents`, `machine`,
+  `maintenance` : validation de structure et de cohérence, JSON Schema,
+  transformations SILVER déclarées, questions ouvertes.
+- **Lecture** : readers CSV et SQL (INSERT analysés, jamais exécutés), contrôle de
+  l'encodage déclaré, détection de dérive de schéma.
+- **Profilage** : manquants, types inférés, min/max, doublons exacts et de clé
+  naturelle, conflits de clé.
+- **Chargement PostgreSQL idempotent** : tables `bronze.*` générées depuis les
+  contrats, colonnes `<nom>_raw` + colonnes typées + `_cast_errors`,
+  `PRIMARY KEY (_source_hash, _row_number)` + `ON CONFLICT DO NOTHING`,
+  insertion atomique par source, registre des lots `meta.ingestion_batches`
+  (versions du code et du contrat), droits d'accès restreints sur `bronze`.
+- **Pipeline** : `make bronze` (`--table` pour une exécution partielle).
+- **Rapports** : `artifacts/ingestion/ingestion_report.json` et
+  `data_dictionary.json`, sans aucune valeur des colonnes personnelles.
+- **Tests** : 210 tests unitaires ; test d'intégration sur base temporaire
+  (`make bronze` ×2, versions de fichier, erreurs de conversion, rollback).
+- **Documentation** : architecture, contrats, runbook, décisions 001 à 004.
+
+### Constats sur le jeu de référence (à traiter en SILVER)
+
+- `telemetry` : 135 626 lignes, 2 847 cellules vides, 1 340 conflits de clé
+  `(machine_id, timestamp)`, aucun doublon exact.
+- `releves_incidents` : 1 245 lignes ; 5 badges associés à 2 noms.
+
+[0.1.0]: https://github.com/iwanka-ricardo/indusense/releases/tag/v0.1.0
