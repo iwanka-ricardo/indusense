@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=../schema/bronze.v2.schema.json
+version: "2.0.0"
+kind: BRONZE
+description: >-
+  Télémétrie horaire des machines de production : température, pression,
+  tension, vitesse de rotation et nombre de pièces produites.
+
+source:
+  path: data/incoming/telemetry.csv
+  format: CSV
+  encoding: utf-8
+  timezone: null # inconnu : aucune conversion tant que non confirmé (voir open_questions)
+  csv:
+    field_delimiter: ","
+    quote_char: '"'
+    has_header: true
+
+target:
+  schema: bronze
+  table: telemetry
+  natural_key: [machine_id, timestamp]
+
+columns:
+  - source_name: machine_id
+    type: IDENTIFIER
+    silver_name: machine_code
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Identifiant de la machine (référentiel machine.machine_code).
+
+  - source_name: timestamp
+    type: TIMESTAMP
+    silver_name: measured_at
+    silver_type: TIMESTAMPTZ
+    nullable: false
+    description: Horodatage de la mesure, sans fuseau dans la source.
+
+  - source_name: temperature_c
+    type: NUMBER
+    silver_type: DOUBLE PRECISION
+    unit: CELSIUS
+    description: Température moyenne sur l'heure.
+
+  - source_name: pressure_bar
+    type: NUMBER
+    silver_type: DOUBLE PRECISION
+    unit: BAR
+    description: Pression moyenne sur l'heure (relative ou absolue à confirmer).
+
+  - source_name: voltage_mean_v
+    type: NUMBER
+    silver_type: DOUBLE PRECISION
+    unit: VOLT
+    description: Tension électrique moyenne sur l'heure.
+
+  - source_name: rotation_mean_rpm
+    type: NUMBER
+    silver_type: DOUBLE PRECISION
+    unit: RPM
+    description: Vitesse de rotation moyenne sur l'heure.
+
+  - source_name: pieces_produced
+    type: NUMBER
+    silver_type: INTEGER
+    unit: PIECE
+    nullable: false
+    description: Nombre de pièces produites sur l'heure.
+
+transformations:
+  - code: STD
+    columns: [machine_id]
+    target: machine_code
+    reason: Harmoniser le nom de l'identifiant machine avec le référentiel (machine_code).
+
+  - code: STD
+    columns: [timestamp]
+    target: measured_at
+    reason: >-
+      Typer et nommer l'heure de mesure. Conversion UTC uniquement une fois le
+      fuseau source confirmé (aucune hypothèse non vérifiée, §4.5).
+
+  - code: DEL
+    columns: [machine_id, timestamp]
+    reason: >-
+      1 340 clés (machine_id, timestamp) présentes plusieurs fois (2 686 lignes)
+      avec des valeurs différentes, et aucun doublon exact : conflit de clé à
+      arbitrer avec le métier avant toute suppression (§4.6).
+    params:
+      duplicated_keys: 1340
+      duplicated_rows: 2686
+      exact_duplicates: 0
+
+  - code: IMP
+    columns: [temperature_c, pressure_bar, rotation_mean_rpm]
+    reason: >-
+      2 847 cellules vides (temperature_c 894, pressure_bar 995,
+      rotation_mean_rpm 958). Stratégie à comparer : NULL conservé, médiane
+      par machine, forward fill court, interpolation (§4.7). Jamais à travers
+      une maintenance ou un arrêt.
+    params:
+      empty_cells: {temperature_c: 894, pressure_bar: 995, rotation_mean_rpm: 958}
+
+  - code: OUT
+    columns: [temperature_c, pressure_bar, voltage_mean_v, rotation_mean_rpm]
+    reason: >-
+      Qualifier les valeurs atypiques par machine (bornes physiques, MAD) sans
+      suppression automatique : une valeur extrême peut annoncer une défaillance.
+
+open_questions:
+  - "Fuseau horaire de 'timestamp' : UTC ou heure locale (Europe/Paris) ?"
+  - "'timestamp' désigne-t-il le début ou la fin de l'heure agrégée ?"
+  - "Pression : relative ou absolue ?"
+  - "Conflits de clé (1 340 heures) : garder la première, la dernière, une moyenne, ou mettre en quarantaine ?"
+  - "Cellules vides : panne capteur, machine arrêtée ou mesure non collectée ?"

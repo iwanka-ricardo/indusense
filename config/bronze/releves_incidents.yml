@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=../schema/bronze.v2.schema.json
+version: "2.0.1"
+kind: BRONZE
+description: >-
+  Relevés d'incidents saisis par les opérateurs : machine, gravité, opérateur,
+  commentaire libre et type(s) d'incident encodés en colonnes 0/1.
+
+source:
+  path: data/incoming/releves_incidents.csv
+  format: CSV
+  encoding: utf-8
+  timezone: null # inconnu : aucune conversion tant que non confirmé
+  csv:
+    field_delimiter: ","
+    quote_char: '"'
+    has_header: true
+
+target:
+  schema: bronze
+  table: releves_incidents
+  natural_key: [incident_id]
+
+columns:
+  - source_name: incident_id
+    type: IDENTIFIER
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Identifiant de l'incident (INC-000001…).
+
+  - source_name: date
+    type: DATE
+    nullable: false
+    description: Date de l'incident (fusionnée avec 'time' en SILVER).
+
+  - source_name: time
+    type: TIME
+    nullable: false
+    description: Heure de l'incident, format HH:MM.
+
+  - source_name: operator_name
+    type: TEXT
+    pii: true
+    description: Nom de l'opérateur (donnée personnelle).
+
+  - source_name: machine_id
+    type: IDENTIFIER
+    silver_name: machine_code
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Machine concernée (référentiel machine.machine_code).
+
+  - source_name: severity
+    type: NUMBER
+    silver_type: SMALLINT
+    nullable: false
+    description: Gravité de l'incident (valeurs observées 2 à 5).
+
+  - source_name: operator_badge
+    type: IDENTIFIER
+    pii: true
+    description: Badge de l'opérateur (donnée personnelle).
+
+  - source_name: comment
+    type: TEXT
+    description: Commentaire libre de l'opérateur (46 libellés distincts).
+
+  - source_name: shift
+    type: TEXT
+    description: Équipe (matin, apres-midi, nuit).
+
+  - {source_name: type_surchauffe, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_baisse_pression, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_vibration, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_bruit_mecanique, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_surconsommation, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_blocage_mecanique, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_alarme_capteur, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_arret_urgence, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+  - {source_name: type_defaut_qualite, type: BOOLEAN, silver_type: BOOLEAN, nullable: false}
+
+transformations:
+  - code: MERGE
+    columns: [date, time]
+    target: incident_at
+    reason: Disposer d'un horodatage unique de l'incident (§3.8, exemple de fusion date + time).
+
+  - code: ANO
+    columns: [operator_name, operator_badge]
+    method: hmac_sha256_v1
+    reason: >-
+      Ne pas exposer d'identifiant direct d'opérateur dans SILVER/GOLD (§3.9) :
+      pseudonymisation HMAC-SHA-256 avec clé secrète (PSEUDONYMIZATION_KEY).
+
+  - code: STD
+    columns: [machine_id]
+    target: machine_code
+    reason: Harmoniser le nom de l'identifiant machine avec le référentiel.
+
+  - code: NORM
+    columns: [comment]
+    reason: Harmoniser les libellés libres (casse, accents, ponctuation) sans perdre le texte source.
+
+  - code: NORM
+    columns: [shift]
+    reason: Standardiser les codes d'équipe (ex. 'apres-midi').
+
+  - code: ENC
+    columns: [shift]
+    reason: Variable catégorielle à encoder selon l'usage analytique (GOLD).
+
+open_questions:
+  - "Fuseau horaire de 'date' + 'time' ?"
+  - "5 badges sont chacun associés à 2 noms différents : badge partagé, badge d'équipe ou erreur de saisie ? Lequel identifie l'opérateur ?"
+  - "Échelle de 'severity' : 1 à 5 (1 jamais observé) ? Ordinale ?"
+  - "Un incident peut avoir 1 ou 2 'type_*' à 1 : le multi-type est-il valide ?"
