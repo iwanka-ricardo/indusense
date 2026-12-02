@@ -34,6 +34,7 @@ def test_types(contract):
     assert isinstance(c._source_hash.type, CHAR)
     assert isinstance(c._row_number.type, Integer)
     assert isinstance(c._cast_errors.type, JSONB)
+    assert c._cast_errors.type.none_as_null  # None -> NULL SQL, pas le JSON `null`
 
 
 def test_colonnes_sources_nullables_meme_si_le_contrat_les_dit_obligatoires(contract):

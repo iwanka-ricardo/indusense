@@ -149,6 +149,8 @@ def test_make_bronze_deux_fois(engine, project):
         assert source.result.rows_read == ROWS + 1
         assert source.result.rows_inserted == ROWS + 1
         assert table_rows(engine, source.table) == ROWS + 1
+        # sans erreur de conversion, _cast_errors est un vrai NULL SQL (et non le JSON `null`)
+        assert count(engine, f"SELECT count(*) FROM {source.table} WHERE _cast_errors IS NOT NULL") == 0
 
     second = bronze(engine, project)
     assert second.ok
@@ -214,6 +216,12 @@ def test_erreur_de_conversion_valeur_source_conservee(engine, project):
                 f"WHERE _source_hash = :h AND {column.raw_name} = 'n/a'"
             ), {"h": run.source_hash}).all()
         assert len(rows) == 2  # ligne 1 et sa copie exacte
+        # seules les lignes en erreur sont retrouvées par IS NOT NULL
+        errors_found = count(
+            engine, f"SELECT count(*) FROM {contract.qualified_table} WHERE _source_hash = :h AND _cast_errors IS NOT NULL",
+            h=run.source_hash,
+        )
+        assert errors_found == run.result.cast_error_rows == 2
         for typed, errors in rows:
             assert typed is None  # jamais remplacée par 0
             assert column.name in errors

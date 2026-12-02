@@ -72,7 +72,10 @@ def _technical_columns() -> list[Column]:
         Column(ROW_HASH, CHAR(64), nullable=False, comment="SHA-256 des valeurs sources de la ligne"),
         Column(SOURCE_ENCODING, Text, nullable=False, comment="Encodage de lecture"),
         Column(INGESTED_AT, DateTime(timezone=True), nullable=False, comment="Horodatage de l'ingestion"),
-        Column(CAST_ERRORS, JSONB, nullable=True, comment="Erreurs de conversion {colonne: motif} ; NULL si aucune"),
+        # none_as_null : None Python -> NULL SQL (par défaut SQLAlchemy écrirait le JSON `null`,
+        # et `WHERE _cast_errors IS NOT NULL` renverrait toutes les lignes)
+        Column(CAST_ERRORS, JSONB(none_as_null=True), nullable=True,
+               comment="Erreurs de conversion {colonne: motif} ; NULL si aucune"),
     ]
 
 
