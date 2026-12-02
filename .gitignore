@@ -25,3 +25,5 @@ data/*
 
 # Métadonnées d’éditeur
 .vscode/
+# Rapports générés par `make bronze` : régénérables, historique dans meta.ingestion_batches
+artifacts/ingestion/*.json
