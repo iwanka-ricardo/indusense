@@ -12,7 +12,7 @@ la trace d'un échec (statut FAILED, message) subsiste même après rollback.
 """
 
 import uuid
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import islice
@@ -164,19 +164,23 @@ def load_source(
     context: BatchContext,
     batch_fields: dict[str, Any],
     chunk_size: int = DEFAULT_CHUNK_SIZE,
+    details: Callable[[LoadResult], dict[str, Any]] | None = None,
 ) -> LoadResult:
-    """Lot complet : RUNNING -> insertion atomique -> SUCCESS (ou FAILED avec le motif)."""
+    """Lot complet : RUNNING -> insertion atomique -> SUCCESS (ou FAILED avec le motif).
+
+    `details`, appelée après l'insertion, complète `meta.ingestion_batches.details`
+    (ex. indicateurs de profilage calculés pendant la lecture des lignes).
+    """
     start_batch(engine, batch_id=context.batch_id, started_at=context.ingested_at, **batch_fields)
     try:
         with engine.begin() as connection:  # tout ou rien pour les lignes de la source
             result = load_rows(connection, table, contract, rows, context, chunk_size)
+            extra = details(result) if details else {}
     except Exception as exc:
         finish_batch(engine, context.batch_id, BatchStatus.FAILED, error_message=f"{type(exc).__name__}: {exc}")
         raise
-    finish_batch(
-        engine, context.batch_id, BatchStatus.SUCCESS, result,
-        details={"cast_errors_by_column": result.cast_errors_by_column} if result.cast_errors_by_column else None,
-    )
+    merged = ({"cast_errors_by_column": result.cast_errors_by_column} if result.cast_errors_by_column else {}) | extra
+    finish_batch(engine, context.batch_id, BatchStatus.SUCCESS, result, details=merged or None)
     return result
 
 
