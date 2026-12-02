@@ -75,7 +75,7 @@ vérifie l'absence d'écart).
 | `_row_hash` | CHAR(64) | SHA-256 des valeurs sources sérialisées : repère les contenus identiques |
 | `_source_encoding` | TEXT | Encodage effectif de lecture |
 | `_ingested_at` | TIMESTAMPTZ | Horodatage de l'ingestion |
-| `_cast_errors` | JSONB | `{colonne: motif}` ; NULL si aucune erreur |
+| `_cast_errors` | JSONB | `{colonne: motif}` ; NULL SQL si aucune erreur (jamais le JSON `null`) |
 
 Clé primaire : `(_source_hash, _row_number)`. Index : `_row_hash`, `_batch_id`.
 
@@ -163,5 +163,5 @@ n'est publiée (ni min/max, ni exemple).
 | Code | `code_version` du lot : version du paquet + commit Git (`-dirty` si non commité) |
 | Contrat | `contract_version` (sémantique) + `contract_hash` (SHA-256 du fichier) |
 | Hash de ligne | `serialization_scheme` (`json-array-utf8-v1`) |
-| Schéma | migrations Alembic, table `meta.alembic_version` |
+| Schéma | migrations Alembic (0001 schémas, 0002 tables, 0003 droits, 0004 correction `_cast_errors`), table `meta.alembic_version` |
 | Exécution | `run_id`, `batch_id` |

@@ -114,3 +114,5 @@ n'utilise aucune donnée réelle. S'il est interrompu brutalement, une base
 Toujours par Alembic, jamais à la main : modifier le contrat ou le modèle,
 `make revision m="…"`, relire la migration, `make migrate`, `make check-schema`.
 Attention : le `downgrade` de la migration 0002 supprime les tables BRONZE et leurs données.
+Une correction de données (ex. 0004 : `_cast_errors` JSON `null` -> NULL SQL) s'écrit à la main :
+l'autogénération ne la détecte pas. Elle ne modifie jamais les valeurs sources (`*_raw`).

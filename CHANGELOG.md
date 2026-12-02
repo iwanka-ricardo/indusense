@@ -25,6 +25,8 @@ versions : [SemVer](https://semver.org/lang/fr/).
   `PRIMARY KEY (_source_hash, _row_number)` + `ON CONFLICT DO NOTHING`,
   insertion atomique par source, registre des lots `meta.ingestion_batches`
   (versions du code et du contrat), droits d'accès restreints sur `bronze`.
+  `_cast_errors` vaut NULL SQL pour une ligne sans erreur (migration 0004 :
+  correction des lignes chargées avec le JSON `null`).
 - **Pipeline** : `make bronze` (`--table` pour une exécution partielle).
 - **Rapports** : `artifacts/ingestion/ingestion_report.json` et
   `data_dictionary.json`, sans aucune valeur des colonnes personnelles.

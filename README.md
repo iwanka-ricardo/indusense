@@ -31,15 +31,18 @@ make test       # tests unitaires et d'intégration (make test-unit : sans Docke
 
 ```text
 config/bronze/          contrats YAML : une source = un contrat (pilotent tout le pipeline)
-config/schema/          JSON Schema des contrats (autocomplétion dans l'éditeur)
+config/schema/          JSON Schema des contrats BRONZE (silver/gold/pipeline : réservés, vides)
 src/indusense/
   common/               empreintes, sérialisation, types, métadonnées, base de données
   contracts/            modèle et validation des contrats
   ingestion/            readers CSV / SQL, encodage, profilage, validation des colonnes
   bronze/               construction des tables, conversion, chargement, pipeline, rapports
+  silver/, gold/, api/  squelettes vides des étapes suivantes (make api n'est pas encore opérationnel)
   db/models/            modèles SQLAlchemy (source de vérité des migrations)
 migrations/             migrations Alembic (seul outil d'évolution du schéma)
-artifacts/ingestion/    rapport d'ingestion et dictionnaire de données (générés)
+artifacts/ingestion/    rapport d'ingestion et dictionnaire de données (générés, non versionnés)
+  identities/           cartes d'identité de l'exploration initiale (20/11, identites_fichiers.ipynb) :
+                        trace historique, non maintenue (chemins datas/, types provisoires)
 data/incoming/          fichiers sources reçus (exclus de Git : données personnelles)
 docs/                   architecture, contrats, exploitation, décisions
 ```
