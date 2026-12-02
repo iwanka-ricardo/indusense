@@ -90,18 +90,18 @@ def test_hmac_vecteur_rfc4231():
 
 
 def test_hmac_stable_avec_la_meme_cle():
-    assert hmac_sha256("OP1002", "cle-secrete") == hmac_sha256("OP1002", b"cle-secrete")
+    assert hmac_sha256("OP9999", "cle-secrete") == hmac_sha256("OP9999", b"cle-secrete")
 
 
 def test_hmac_depend_de_la_cle():
-    assert hmac_sha256("OP1002", "cle-1") != hmac_sha256("OP1002", "cle-2")
+    assert hmac_sha256("OP9999", "cle-1") != hmac_sha256("OP9999", "cle-2")
 
 
 def test_hmac_different_du_sha256_simple():
-    assert hmac_sha256("OP1002", "cle") != sha256_bytes(b"OP1002")
+    assert hmac_sha256("OP9999", "cle") != sha256_bytes(b"OP9999")
 
 
 @pytest.mark.parametrize("cle", ["", b""])
 def test_hmac_cle_vide_refusee(cle):
     with pytest.raises(ValueError, match="PSEUDONYMIZATION_KEY"):
-        hmac_sha256("OP1002", cle)
+        hmac_sha256("OP9999", cle)

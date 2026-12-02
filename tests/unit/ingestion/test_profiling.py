@@ -18,7 +18,7 @@ from indusense.ingestion.type_inference import infer_type
         (["05:42", "23:55"], T.TIME),
         (["2025-06-15 10:00:00+00"], T.TIMESTAMPTZ),
         (["2025-06-01 00:00:00"], T.TIMESTAMP),
-        (["MACH-01", "OP1002", "INC-000001"], T.IDENTIFIER),
+        (["MACH-01", "OP9999", "INC-000001"], T.IDENTIFIER),
         (["matin", "nuit"], T.TEXT),
         (["46.3", "n/a"], T.TEXT),  # une seule valeur non numérique suffit
         (["", None, "12"], T.NUMBER),  # les manquants sont ignorés

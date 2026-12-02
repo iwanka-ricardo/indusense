@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../schema/bronze.v2.schema.json
-version: "2.0.0"
+version: "2.0.1"
 kind: BRONZE
 description: >-
   Relevés d'incidents saisis par les opérateurs : machine, gravité, opérateur,
@@ -110,6 +110,6 @@ transformations:
 
 open_questions:
   - "Fuseau horaire de 'date' + 'time' ?"
-  - "5 badges sont associés à 2 noms différents (ex. OP1001 : 2 opérateurs) : badge partagé, badge d'équipe ou erreur de saisie ? Lequel identifie l'opérateur ?"
+  - "5 badges sont chacun associés à 2 noms différents : badge partagé, badge d'équipe ou erreur de saisie ? Lequel identifie l'opérateur ?"
   - "Échelle de 'severity' : 1 à 5 (1 jamais observé) ? Ordinale ?"
   - "Un incident peut avoir 1 ou 2 'type_*' à 1 : le multi-type est-il valide ?"

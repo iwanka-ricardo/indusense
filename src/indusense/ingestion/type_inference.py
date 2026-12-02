@@ -10,7 +10,7 @@ IDENTIFIER, TEXT. Conséquences assumées :
 - une colonne ne contenant que 0 et 1 est proposée BOOLEAN ;
 - un identifiant purement numérique (1, 2, 3) est proposé NUMBER ;
 - IDENTIFIER est proposé pour des codes sans espace mêlant lettres et chiffres
-  (MACH-01, OP1002), TEXT pour tout le reste.
+  (MACH-01, OP9999), TEXT pour tout le reste.
 """
 
 import re
