@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     project_dir: Path = Path(".")
     # Contrats BRONZE : décrivent les sources ET génèrent les tables bronze.*
     contracts_dir: Path = Path("config/bronze")
+    # Rapports produits par le pipeline (rapport d'ingestion, dictionnaire de données…)
+    artifacts_dir: Path = Path("artifacts")
 
     # Clé de pseudonymisation HMAC-SHA-256 (SILVER, opération ANO)
     pseudonymization_key: SecretStr | None = None

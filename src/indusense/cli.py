@@ -20,6 +20,7 @@ logger = logging.getLogger("indusense")
 def _bronze(args: argparse.Namespace) -> int:
     # Imports différés : `--help` ne charge ni les contrats ni la base.
     from indusense.bronze.pipeline import run_bronze
+    from indusense.bronze.reports import write_reports
     from indusense.common.database import get_engine
     from indusense.contracts.bronze import load_bronze_contracts
     from indusense.db.models.bronze import BRONZE_TABLES
@@ -41,6 +42,9 @@ def _bronze(args: argparse.Namespace) -> int:
         print(f"{s.table:<26} {s.status:<8} {counts[0]:>8} {counts[1]:>9} {counts[2]:>9} {counts[3]:>10}")
         if s.error:
             print(f"    -> {s.error}")
+
+    for path in write_reports(result, project_dir / settings.artifacts_dir / "ingestion"):
+        print(f"Rapport écrit : {os.path.relpath(path, project_dir)}")
     return 0 if result.ok else 1
 
 
