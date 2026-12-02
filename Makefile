@@ -1,6 +1,6 @@
 # Indusense - commandes du projet. `make help` pour la liste.
 .DEFAULT_GOAL := help
-.PHONY: help env up down ps logs migrate revision check-schema schemas contracts bronze api test
+.PHONY: help env up down ps logs migrate revision check-schema schemas contracts bronze api test test-unit
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -46,5 +46,8 @@ bronze: ## Ingestion BRONZE
 api: ## Lance l'API sur l'hôte (scrapée par Prometheus)
 	uv run python -m indusense.api.main
 
-test: ## Lance les tests
+test: ## Lance tous les tests (intégration : base PostgreSQL temporaire, nécessite make up)
 	uv run pytest
+
+test-unit: ## Lance les tests sans base de données
+	uv run pytest -m "not integration"
