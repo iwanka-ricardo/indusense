@@ -65,3 +65,42 @@ class IngestionBatch(Base):
 
     error_message: Mapped[str | None] = mapped_column(Text)
     details: Mapped[dict[str, Any] | None] = mapped_column(JSONB, comment="Profil et informations complémentaires")
+
+
+class SilverRun(Base):
+    """Une exécution SILVER : recalcul complet de toutes les tables `silver.*`.
+
+    Les tables SILVER dépendent les unes des autres (in_maintenance lit la
+    maintenance, les clés étrangères lisent le référentiel machine) : une
+    exécution les produit toutes, à partir d'une version BRONZE par source.
+    """
+
+    __tablename__ = "silver_runs"
+    __table_args__ = {"schema": "meta", "comment": "Exécutions SILVER (recalcul complet des tables silver.*)"}
+
+    run_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    status: Mapped[BatchStatus] = mapped_column(
+        SAEnum(BatchStatus, name="silver_run_status", native_enum=False, create_constraint=True, length=16)
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Versions (reproductibilité)
+    code_version: Mapped[str] = mapped_column(String(64), comment="Version du paquet + commit Git")
+    config_hash: Mapped[str] = mapped_column(
+        CHAR(64), comment="SHA-256 de l'ensemble des documents config/silver/*.yml"
+    )
+    config_versions: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, comment="Version de chaque document SILVER {fichier: version}"
+    )
+    sources: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB, comment="Version BRONZE lue par table {table: {batch_id, source_hash}}"
+    )
+
+    # Volumes (totaux ; détail par table et par règle dans `details`)
+    rows_read: Mapped[int | None] = mapped_column(Integer, comment="Lignes BRONZE lues")
+    rows_written: Mapped[int | None] = mapped_column(Integer, comment="Lignes publiées dans silver.*")
+    rows_quarantined: Mapped[int | None] = mapped_column(Integer, comment="Lignes placées en quarantaine")
+
+    error_message: Mapped[str | None] = mapped_column(Text)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB, comment="Volumes par table et par règle")

@@ -477,8 +477,8 @@
           "$ref": "#/$defs/Identifier"
         },
         "type": {
-          "description": "Type SQL de la colonne SILVER",
-          "pattern": "^[A-Z][A-Z ]*[A-Z](\\(\\d+(,\\d+)?\\))?$",
+          "description": "Type SQL : TEXT, VARCHAR(n), CHAR(n), SMALLINT, INTEGER, BIGINT, NUMERIC(p,s), DOUBLE PRECISION, BOOLEAN, DATE, TIMESTAMPTZ",
+          "pattern": "^(TEXT|SMALLINT|INTEGER|BIGINT|DOUBLE PRECISION|BOOLEAN|DATE|TIMESTAMPTZ|VARCHAR\\([1-9]\\d*\\)|CHAR\\([1-9]\\d*\\)|NUMERIC\\([1-9]\\d*,\\d+\\))$",
           "title": "Type",
           "type": "string"
         },

@@ -160,6 +160,24 @@ Vérifiées au chargement, entre documents et avec les contrats BRONZE :
 - les valeurs aberrantes sont toujours `FLAG`, jamais supprimées ;
 - un seul document de chaque sorte de règles.
 
+### Tables générées
+
+Comme en BRONZE, chaque contrat de table génère la table `silver.<table>`
+(`src/indusense/silver/schema_builder.py`) ; une modification de contrat se
+traduit par `make revision`, une migration relue, puis `make migrate`.
+
+| Colonne | Rôle |
+|---|---|
+| `_run_id` | exécution SILVER ayant produit la ligne (`meta.silver_runs`) |
+| `_batch_id`, `_source_hash`, `_row_number` | ligne BRONZE d'origine (traçabilité) |
+| `_quality_flags` | indicateurs de qualité ; NULL si aucun |
+| colonnes du contrat | type définitif, `NOT NULL` appliqué, clé primaire du contrat |
+
+Tables fixes : `meta.silver_runs` (une ligne par exécution : versions de la
+configuration, version BRONZE lue, volumes) et `silver.quarantine` (lignes écartées).
+Aucune clé étrangère entre tables SILVER : l'intégrité est contrôlée par
+`quality_rules.yml`, qui met en quarantaine ou signale selon la règle.
+
 ### Indicateurs de qualité
 
 Une ligne conservée malgré un problème porte un indicateur dans la colonne technique

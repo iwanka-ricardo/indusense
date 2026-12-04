@@ -40,8 +40,12 @@ JSON_SCHEMA_PATH = Path("config/schema/silver.v1.schema.json")
 # Méthode de transformation : nom versionné, ex. "to_utc_v1". Changer le
 # comportement d'une méthode impose un nouveau suffixe (et un recalcul SILVER).
 METHOD_PATTERN = r"^[a-z][a-z0-9_]*_v\d+$"
-# Type SQL cible : "TIMESTAMPTZ", "VARCHAR(16)", "NUMERIC(6,2)", "DOUBLE PRECISION"…
-SQL_TYPE_PATTERN = r"^[A-Z][A-Z ]*[A-Z](\(\d+(,\d+)?\))?$"
+# Types SQL autorisés pour une colonne SILVER (traduits par silver/schema_builder.py).
+# Horodatages : toujours TIMESTAMPTZ (UTC, ADR 005 règle 1), jamais TIMESTAMP sans fuseau.
+SQL_TYPE_PATTERN = (
+    r"^(TEXT|SMALLINT|INTEGER|BIGINT|DOUBLE PRECISION|BOOLEAN|DATE|TIMESTAMPTZ"
+    r"|VARCHAR\([1-9]\d*\)|CHAR\([1-9]\d*\)|NUMERIC\([1-9]\d*,\d+\))$"
+)
 UNIT_PATTERN = r"^[A-Z][A-Z_]*$"
 HOUR_MINUTE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
@@ -93,7 +97,11 @@ class Transform(_StrictModel):
 
 class SilverColumn(_StrictModel):
     name: Identifier
-    type: str = Field(pattern=SQL_TYPE_PATTERN, description="Type SQL de la colonne SILVER")
+    type: str = Field(
+        pattern=SQL_TYPE_PATTERN,
+        description="Type SQL : TEXT, VARCHAR(n), CHAR(n), SMALLINT, INTEGER, BIGINT, NUMERIC(p,s), "
+        "DOUBLE PRECISION, BOOLEAN, DATE, TIMESTAMPTZ",
+    )
     sources: list[Identifier] = Field(
         default_factory=list, description="Colonnes BRONZE d'origine (target_name)"
     )

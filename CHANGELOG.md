@@ -13,6 +13,10 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Contrat SILVER v1 (`config/silver/`, `contracts/silver.py`, JSON Schema
   `silver.v1.schema.json`) : 4 contrats de table et 6 documents de règles,
   validés entre eux et avec les contrats BRONZE (`make contracts`).
+- Migration 0005 : tables `silver.*` générées depuis les contrats (types
+  définitifs, NOT NULL, colonnes de traçabilité `_run_id`, `_batch_id`,
+  `_source_hash`, `_row_number`, `_quality_flags`), `silver.quarantine` et
+  `meta.silver_runs`.
 
 ### Modifié
 
