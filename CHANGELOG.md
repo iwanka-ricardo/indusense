@@ -37,6 +37,10 @@ versions : [SemVer](https://semver.org/lang/fr/).
   groupe hors tolérance (0,5 °C, 1 bar, pièces) mis en quarantaine
   (`duplicate_conflict`). Télémétrie réelle : 1 340 groupes, 1 346 lignes
   écartées, 0 conflit, 134 280 lignes (grille complète).
+- Pseudonymisation (`Anonymizer`, méthode ANO `hmac_sha256_v1`) : badge ->
+  `operator_key` (HMAC-SHA-256, clé `PSEUDONYMIZATION_KEY` lue dans `.env`,
+  arrêt si absente) ; colonnes BRONZE personnelles retirées du frame après calcul ;
+  `operator_name` jamais lue.
 
 ### Modifié
 
