@@ -58,6 +58,11 @@ versions : [SemVer](https://semver.org/lang/fr/).
   (`OUT_OF_BOUNDS`), aucune suppression ni modification. Télémétrie réelle :
   2 330 heures signalées, suivies d'un incident dans les 24 h dans 74,8 % des cas
   (16,8 % en moyenne).
+- Imputation (`Imputer`, `imputation.yml`) : interpolation linéaire dans le temps,
+  par machine, des séries de 3 h au plus (`IMPUTED`) ; sinon valeur absente
+  (`SENSOR_GAP`, motif : bord de série, série trop longue, maintenance, appui sur
+  une valeur atypique). Télémétrie réelle : aucune série de moins de 4 h, donc
+  aucune valeur comblée ; seuil à revoir avec le métier (ADR 003).
 
 ### Modifié
 

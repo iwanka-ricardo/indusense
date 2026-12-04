@@ -35,7 +35,8 @@ d'entraînement, après séparation temporelle, pour éviter les fuites.
 ## Règle validée avec le métier (2026-12-04)
 
 Le profilage montre que les valeurs manquantes arrivent **en séries** (~120 par
-capteur, de 2 à 15 h, jamais une heure isolée) : ce sont des pannes de capteur.
+capteur, de 4 à 15 h, médiane 7 à 8 h, jamais une heure isolée ; chiffre corrigé le 2026-12-04, voir plus bas) : ce sont des
+pannes de capteur.
 Une maintenance arrête la machine.
 
 Elle précise le point 2 ci-dessus (méthode retenue) :
@@ -47,3 +48,17 @@ Elle précise le point 2 ci-dessus (méthode retenue) :
 3. **Jamais** d'interpolation à travers une maintenance (heures `in_maintenance`).
 4. L'imputation s'applique après la détection des valeurs aberrantes, pour ne pas
    interpoler à partir d'une valeur anormale.
+
+## Constat après implémentation (2026-12-04)
+
+Le profilage initial annonçait des séries « de 2 à 15 h » : le minimum était
+faux (seule l'absence d'heure isolée avait été vérifiée). Mesure exacte, sur la
+télémétrie dédoublonnée : **aucune série de moins de 4 h** (pression 4 à 12 h,
+126 séries ; rotation 4 à 12 h, 123 ; température 4 à 15 h, 115 ; médiane 7 à
+8 h). Avec le seuil validé de 3 h, l'imputation ne comble **aucune valeur** :
+les 2 812 valeurs manquantes restent absentes avec l'indicateur `SENSOR_GAP`.
+
+La règle est implémentée telle que validée. **Décision à revoir avec le métier**,
+le seuil ayant été choisi sur un chiffre inexact : garder 3 h (aucune imputation
+en SILVER, GOLD traite les absences), ou relever le seuil (6 h comblerait 41 à 50
+séries par capteur).

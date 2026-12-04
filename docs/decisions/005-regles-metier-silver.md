@@ -18,7 +18,7 @@ valeur personnelle affichée) a servi de base à la discussion :
 | Grille horaire de `telemetry` complète | 15 machines × 8 952 h = 134 280 clés, aucun trou |
 | Série continue aux changements d'heure | heures du 2025-10-26 et du 2026-03-29 présentes une seule fois par machine |
 | Conflits de clé = réémissions | 1 340 groupes, toujours lignes consécutives, ≤ 3 lignes, écart max 0,063 °C / 0,088 bar / 0,1 tr/min, pièces identiques |
-| Valeurs manquantes en séries | ~120 séries par capteur, de 2 à 15 h, jamais une heure isolée |
+| Valeurs manquantes en séries | ~120 séries par capteur, de 4 à 15 h (médiane 7 à 8 h), jamais une heure isolée — minimum annoncé initialement à 2 h, corrigé |
 | Capacité « max » dépassée | 27 % des heures (capacité horaire), 85 % des jours (capacité journalière), 113 % en moyenne |
 | `related_incident_id` incohérent | 24 maintenances réactives sur 25 liées à un incident d'une **autre machine**, 40 à 2 464 h avant |
 | Lien plausible reconstructible | les 25 maintenances réactives ont un incident sur **leur** machine dans les 48 h précédentes |
@@ -77,7 +77,15 @@ valeur personnelle affichée) a servi de base à la discussion :
   sont le signal que GOLD exploitera. Les valeurs pile aux bornes observées
   (80 °C, 1 900 tr/min) sont presque toutes signalées (24/24, 92/93).
 
+- **Imputation (règle 7)** : aucune série manquante ne dure moins de 4 h ; avec le
+  seuil de 3 h, aucune valeur n'est comblée (2 812 valeurs `SENSOR_GAP`). Le seuil
+  avait été validé sur un minimum annoncé à tort à 2 h : voir les points ouverts.
+
 ## Points restant ouverts
+
+- **Seuil d'imputation** : à revoir avec le métier (chiffre initial inexact). Garder
+  3 h (aucune imputation) ou relever le seuil (6 h : 41 à 50 séries par capteur
+  comblées). Voir [003](003-strategie-d-imputation.md).
 
 - **Seuil « critique » de gravité** (ex. gravité ≥ 4) : à fixer pour l'étiquette GOLD.
 - **Plages physiques des capteurs** : non fournies ; en attendant, bornes observées

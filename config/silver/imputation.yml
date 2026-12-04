@@ -14,6 +14,7 @@ rules:
     max_gap_hours: 3
     barrier: in_maintenance # jamais d'interpolation à travers une maintenance
     reason: >-
-      Les valeurs manquantes sont des pannes de capteur (séries de 2 à 15 h).
+      Les valeurs manquantes sont des pannes de capteur (séries de 4 à 15 h :
+      aucune n'est comblée avec ce seuil, à revoir avec le métier).
       pieces_produced n'est jamais imputé (comptage, jamais vide).
     decision: ADR 005 règle 7 ; ADR 003

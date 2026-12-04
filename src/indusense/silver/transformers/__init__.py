@@ -9,6 +9,7 @@ from indusense.silver.transformers import (  # noqa: F401
     deduplicator,
     deriver,
     encoder,
+    imputer,
     merger,
     normalizer,
     outlier_detector,
