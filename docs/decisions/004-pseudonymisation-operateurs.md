@@ -1,7 +1,7 @@
 # 004 — Pseudonymisation des opérateurs
 
-- **Statut** : acceptée pour la méthode ; exécution en SILVER à venir ; qualification
-  juridique à valider avec les responsables compétents
+- **Statut** : acceptée ; implémentée en SILVER (`silver/transformers/anonymizer.py`) ;
+  qualification juridique à valider avec les responsables compétents
 - **Date** : 2026-12-02
 - **Référence** : document d'architecture §3.9, §4.10
 
@@ -42,8 +42,19 @@ ne doivent pas les exposer, tout en permettant des analyses par opérateur.
   (charge, récurrence d'incidents).
 - **Pseudonymiser dès BRONZE** : contraire à la conservation de la donnée source.
 
-## Question ouverte
+## Décision métier (2026-12-04)
 
-5 badges sont chacun associés à 2 noms différents : badge partagé, badge d'équipe
-ou erreur de saisie ? La réponse détermine lequel des deux identifiants (badge ou
-nom) sert de clé « opérateur » pseudonymisée.
+Validé avec le métier ([005](005-regles-metier-silver.md), règle 9) : seul
+`operator_badge` est conservé en SILVER, **pseudonymisé** ; `operator_name` est
+**supprimé** (minimisation RGPD). L'alternative « suppression des colonnes »
+s'applique donc au nom seulement.
+
+Implémentation : `hmac_sha256_v1` = HMAC-SHA-256 hexadécimal du badge sans espaces
+autour (casse conservée) ; badge absent -> pseudonyme absent. Après calcul, les
+colonnes BRONZE personnelles sont retirées du frame de travail : les étapes
+suivantes, la quarantaine et les rapports n'y ont plus accès. Jeu de référence :
+10 badges -> 10 pseudonymes distincts.
+
+Reste ouvert, sans effet sur la règle : 5 badges sont chacun associés à 2 noms
+différents (badge partagé, badge d'équipe ou erreur de saisie ?). À garder en tête
+pour interpréter les analyses par opérateur.

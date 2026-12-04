@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_UNITS
+description: >-
+  Unités de mesure utilisées par les colonnes SILVER. Les sources sont déjà
+  dans ces unités : aucune conversion n'est nécessaire en v1.
+
+units:
+  CELSIUS: {symbol: "°C", description: Degré Celsius.}
+  BAR: {symbol: bar, description: "Pression relative (manométrique), sans conversion (ADR 005 règle 13)."}
+  VOLT: {symbol: V, description: Volt.}
+  RPM: {symbol: tr/min, description: Tours par minute.}
+  PIECE: {symbol: pièce, description: Nombre de pièces.}
+  PIECE_PER_HOUR: {symbol: pièce/h, description: Pièces par heure.}
+  PIECE_PER_DAY: {symbol: pièce/j, description: Pièces par jour.}
+  HOUR: {symbol: h, description: Heure (durée).}

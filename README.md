@@ -50,12 +50,13 @@ docs/                   architecture, contrats, exploitation, décisions
 ## Documentation
 
 - [Architecture BRONZE](docs/architecture.md) : parcours d'un fichier, tables, traçabilité, idempotence
-- [Contrats de données](docs/data_contracts.md) : format v2, ajouter ou modifier une source
+- [Contrats de données](docs/data_contracts.md) : BRONZE (format v2) et SILVER (format v1), ajouter ou modifier une source
 - [Runbook](docs/runbook.md) : exploiter, diagnostiquer, relancer
 - Décisions : [001 idempotence et versions de fichiers](docs/decisions/001-idempotence-et-versions-de-fichiers.md),
   [002 dédoublonnage](docs/decisions/002-politique-de-dedoublonnage.md),
   [003 imputation](docs/decisions/003-strategie-d-imputation.md),
-  [004 pseudonymisation](docs/decisions/004-pseudonymisation-operateurs.md)
+  [004 pseudonymisation](docs/decisions/004-pseudonymisation-operateurs.md),
+  [005 règles métier SILVER](docs/decisions/005-regles-metier-silver.md)
 - [CHANGELOG](CHANGELOG.md)
 
 ## Données personnelles

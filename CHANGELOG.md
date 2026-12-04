@@ -3,6 +3,73 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ;
 versions : [SemVer](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Ajouté
+
+- Décision 005 : règles métier SILVER validées avec le métier (fuseau UTC,
+  dédoublonnage, imputation, lien maintenance ↔ incident, pseudonymisation du
+  badge et suppression du nom, gravité 1-5, capacités nominales).
+- Contrat SILVER v1 (`config/silver/`, `contracts/silver.py`, JSON Schema
+  `silver.v1.schema.json`) : 4 contrats de table et 6 documents de règles,
+  validés entre eux et avec les contrats BRONZE (`make contracts`).
+- Migration 0005 : tables `silver.*` générées depuis les contrats (types
+  définitifs, NOT NULL, colonnes de traçabilité `_run_id`, `_batch_id`,
+  `_source_hash`, `_row_number`, `_quality_flags`), `silver.quarantine` et
+  `meta.silver_runs`.
+- `silver/lineage.py` : version BRONZE lue par SILVER (dernier lot SUCCESS,
+  lignes lues par `_source_hash`, contrôle du nombre de lignes), lecture des
+  seules colonnes citées par les contrats (minimisation), lecture de toutes les
+  tables dans un même instantané, empreinte de la configuration SILVER,
+  enregistrement des exécutions dans `meta.silver_runs`.
+- Transformations SILVER, interface commune (`silver/transformers/base.py`) :
+  `SilverFrame` (colonnes BRONZE en lecture seule, colonnes SILVER construites,
+  indicateurs de qualité, quarantaine), registre des méthodes de colonne
+  versionnées (`silver/registry.py`), renommage, conversion d'unités (déclarée
+  dans `units.yml`), types SILVER définitifs (valeur non convertible mise en
+  quarantaine) et méthode `to_utc_v1` (heure locale ambiguë ou inexistante mise
+  en quarantaine).
+- Méthode MERGE `merge_local_datetime_v1` : `date + time` des incidents (heure de
+  Paris) -> `incident_at` en UTC ; date ou heure illisible, heure ambiguë ou
+  inexistante (changement d'heure) mises en quarantaine.
+- Dédoublonnage (`Deduplicator`, `deduplication.yml`) : première ligne conservée
+  avec l'indicateur `DUPLICATE_KEY`, lignes écartées tracées (`duplicate_removed`) ;
+  groupe hors tolérance (0,5 °C, 1 bar, pièces) mis en quarantaine
+  (`duplicate_conflict`). Télémétrie réelle : 1 340 groupes, 1 346 lignes
+  écartées, 0 conflit, 134 280 lignes (grille complète).
+- Pseudonymisation (`Anonymizer`, méthode ANO `hmac_sha256_v1`) : badge ->
+  `operator_key` (HMAC-SHA-256, clé `PSEUDONYMIZATION_KEY` lue dans `.env`,
+  arrêt si absente) ; colonnes BRONZE personnelles retirées du frame après calcul ;
+  `operator_name` jamais lue.
+- Encodages ENC `map_v1` (équipes, types de maintenance ; valeur inconnue
+  conservée pour la validation) et `ordinal_v1` (rang de criticité) ;
+  normalisation NORM `normalize_text_v1` (forme Unicode, espaces, casse, accents
+  conservés, texte vide -> absent).
+- Dérivations DERIVE (`silver/transformers/deriver.py`) : `in_maintenance`
+  (heure chevauchant une intervention), `incident_link_consistent` (lien saisi :
+  même machine, incident antérieur) et `inferred_incident_id` (dernier incident
+  de la même machine dans les 48 h, interventions réactives).
+- Validation (`silver/validator.py`) : NOT NULL du contrat, règles de
+  `quality_rules.yml` (RANGE, ALLOWED_VALUES, FOREIGN_KEY, TIME_WINDOW, condition
+  `when`), indicateur `CAST_ERROR` ; ordre de calcul des tables déduit des
+  dépendances (dépendance circulaire refusée).
+- Valeurs atypiques (`OutlierDetector`, `outliers.yml`) : score robuste
+  `robust_zscore_mad_v1` par machine (indicateur `OUTLIER`), bornes physiques
+  (`OUT_OF_BOUNDS`), aucune suppression ni modification. Télémétrie réelle :
+  2 330 heures signalées, suivies d'un incident dans les 24 h dans 74,8 % des cas
+  (16,8 % en moyenne).
+- Imputation (`Imputer`, `imputation.yml`) : interpolation linéaire dans le temps,
+  par machine, des séries de 3 h au plus (`IMPUTED`) ; sinon valeur absente
+  (`SENSOR_GAP`, motif : bord de série, série trop longue, maintenance, appui sur
+  une valeur atypique). Télémétrie réelle : aucune série de moins de 4 h, donc
+  aucune valeur comblée ; seuil à revoir avec le métier (ADR 003).
+
+### Modifié
+
+- Décisions 001 à 004 : questions ouvertes tranchées, statuts mis à jour.
+- Tests d'intégration : base temporaire et sources générées partagées dans
+  `tests/integration/conftest.py`.
+
 ## [0.1.0] - 2026-12-02 — BRONZE : ingestion des données brutes
 
 ### Ajouté

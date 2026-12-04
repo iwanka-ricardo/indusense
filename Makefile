@@ -34,10 +34,14 @@ check-schema: ## Vérifie que la base correspond aux modèles et contrats (aucun
 # --- Contrats de données ----------------------------------------------------
 schemas: ## Régénère les JSON Schema des contrats depuis les modèles
 	uv run python -m indusense.contracts.bronze
+	uv run python -m indusense.contracts.silver
 
-contracts: ## Valide tous les contrats config/bronze/*.yml
+contracts: ## Valide les contrats config/bronze/*.yml et config/silver/*.yml
 	@uv run python -c "from indusense.contracts.bronze import load_bronze_contracts as l; \
 	[print(f'OK  {p}  ->  {c.qualified_table} (v{c.version})') for p, c in l('config/bronze').items()]"
+	@uv run python -c "from indusense.contracts.silver import load_silver_contracts as l; c = l(); \
+	[print(f'OK  config/silver/{t.table}.yml  ->  {t.qualified_table} (v{t.version})') for t in c.tables.values()]; \
+	print('OK  règles SILVER : units, anonymization, deduplication, imputation, outliers, quality_rules')"
 
 # --- Pipeline ---------------------------------------------------------------
 bronze: ## Ingestion BRONZE

@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_TABLE
+description: >-
+  Référentiel des machines : capacités nominales, localisation, criticité
+  (libellé et rang ordinal).
+
+source:
+  bronze_table: machine
+  version_policy: LATEST_SUCCESS # ADR 005 règle 12
+
+target:
+  schema: silver
+  table: machine
+  primary_key: [machine_code]
+
+columns:
+  - name: machine_code
+    type: VARCHAR(16)
+    sources: [machine_code]
+    nullable: false
+    description: Identifiant de la machine (MACH-01…).
+
+  - name: commissioning_date
+    type: DATE
+    sources: [commissioning_date]
+    nullable: false
+    description: Date de mise en service.
+
+  - name: nominal_daily_capacity
+    type: INTEGER
+    sources: [max_daily_capacity]
+    unit: PIECE_PER_DAY
+    nullable: false
+    description: >-
+      Capacité nominale journalière (et non maximale : dépassée 85 % des jours ;
+      ADR 005 règle 5).
+
+  - name: nominal_hourly_capacity
+    type: INTEGER
+    sources: [max_hourly_capacity_pieces]
+    unit: PIECE_PER_HOUR
+    nullable: false
+    description: >-
+      Capacité nominale horaire (et non maximale : dépassée 27 % des heures ;
+      ADR 005 règle 5).
+
+  - name: model
+    type: TEXT
+    sources: [model]
+    nullable: false
+    description: Modèle de machine.
+
+  - name: production_line
+    type: TEXT
+    sources: [production_line]
+    nullable: false
+    description: Ligne de production.
+
+  - name: location
+    type: TEXT
+    sources: [location]
+    nullable: false
+    description: Atelier.
+
+  - name: criticality
+    type: VARCHAR(8)
+    sources: [criticality]
+    nullable: false
+    description: Criticité (LOW, MEDIUM, HIGH).
+
+  - name: criticality_rank
+    type: SMALLINT
+    sources: [criticality]
+    transform:
+      code: ENC
+      method: ordinal_v1
+      params: {order: [LOW, MEDIUM, HIGH]}
+      reason: Criticité ordinale exploitable en feature (LOW = 1, MEDIUM = 2, HIGH = 3).
+    nullable: false
+    description: Rang de criticité (1 à 3).

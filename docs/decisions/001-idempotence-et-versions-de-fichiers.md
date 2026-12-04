@@ -37,10 +37,16 @@ peuvent aussi renvoyer un fichier corrigé ou complété.
 | fichier complété (lignes ajoutées en fin) | nouvelle version complète : les lignes communes existent **dans les deux versions** |
 
 - Le volume BRONZE croît avec les versions reçues : c'est le prix de la conservation intégrale.
-- **SILVER doit choisir la version à utiliser.** Règle proposée : pour chaque
-  `_source_file`, la dernière version chargée avec succès
-  (lot `SUCCESS` le plus récent ayant `rows_inserted > 0`), les autres restant
-  consultables en BRONZE. À confirmer à la conception de SILVER.
+- **SILVER doit choisir la version à utiliser.** Règle **validée avec le métier
+  le 2026-12-04** ([005](005-regles-metier-silver.md), règle 12) : un nouveau
+  fichier remplace entièrement le précédent. Implémentation (`silver/lineage.py`) :
+  la version d'une table est désignée par son **dernier lot `SUCCESS`**, et ses
+  lignes sont lues par **`_source_hash`** (et non par `_batch_id`). Un rejeu crée
+  un lot sans insérer de ligne : il désigne la même version. Un retour à un fichier
+  déjà reçu désigne bien ce fichier, même si son rejeu n'a inséré aucune ligne
+  (la règle « dernier lot ayant `rows_inserted > 0` », envisagée au départ, aurait
+  gardé la version intermédiaire). Contrôle : nombre de lignes lues = `rows_read`
+  du lot. Les autres versions restent consultables en BRONZE.
 - Le hash de ligne dépend de la convention `json-array-utf8-v1` (enregistrée dans
   chaque lot) : la modifier impose une nouvelle version de convention.
 - Garanti par le test d'intégration `tests/integration/test_bronze_idempotence.py`

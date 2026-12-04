@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_QUALITY_RULES
+description: >-
+  Contrôles de validité. FLAG : ligne conservée, identifiant de la règle ajouté
+  à _quality_flags. QUARANTINE : ligne déplacée dans silver.quarantine.
+  NOT NULL et clés primaires découlent des contrats de table.
+
+rules:
+  # --- Référentiel machine -------------------------------------------------------
+  - id: telemetry_machine_fk
+    table: telemetry
+    type: FOREIGN_KEY
+    columns: [machine_code]
+    params: {table: machine, columns: [machine_code]}
+    action: QUARANTINE
+    reason: Une mesure doit concerner une machine connue.
+
+  - id: incident_machine_fk
+    table: releves_incidents
+    type: FOREIGN_KEY
+    columns: [machine_code]
+    params: {table: machine, columns: [machine_code]}
+    action: QUARANTINE
+    reason: Un incident doit concerner une machine connue.
+
+  - id: maintenance_machine_fk
+    table: maintenance
+    type: FOREIGN_KEY
+    columns: [machine_code]
+    params: {table: machine, columns: [machine_code]}
+    action: QUARANTINE
+    reason: Une intervention doit concerner une machine connue.
+
+  - id: machine_criticality_values
+    table: machine
+    type: ALLOWED_VALUES
+    columns: [criticality]
+    params: {values: [LOW, MEDIUM, HIGH]}
+    action: QUARANTINE
+    reason: "Criticité hors échelle : rang ordinal impossible."
+
+  # --- Incidents -----------------------------------------------------------------
+  - id: incident_severity_range
+    table: releves_incidents
+    type: RANGE
+    columns: [severity]
+    params: {min: 1, max: 5}
+    action: QUARANTINE
+    reason: Gravité hors de l'échelle 1 à 5.
+    decision: ADR 005 règle 10
+
+  - id: incident_shift_values
+    table: releves_incidents
+    type: ALLOWED_VALUES
+    columns: [shift_code]
+    params: {values: [MORNING, AFTERNOON, NIGHT]}
+    action: FLAG
+    reason: Libellé d'équipe source non reconnu par la table de correspondance.
+
+  - id: incident_shift_hours
+    table: releves_incidents
+    type: TIME_WINDOW
+    columns: [shift_code, incident_at]
+    params:
+      timezone: Europe/Paris
+      windows:
+        MORNING: ["06:00", "14:00"]
+        AFTERNOON: ["14:00", "22:00"]
+        NIGHT: ["22:00", "06:00"]
+    action: FLAG
+    reason: L'heure locale de l'incident doit tomber dans le créneau de l'équipe.
+    decision: ADR 005 règle 1
+
+  # --- Maintenance ---------------------------------------------------------------
+  - id: maintenance_type_values
+    table: maintenance
+    type: ALLOWED_VALUES
+    columns: [maintenance_type]
+    params: {values: [PROACTIVE, REACTIVE]}
+    action: QUARANTINE
+    reason: Type d'intervention inconnu.
+
+  - id: maintenance_incident_fk
+    table: maintenance
+    type: FOREIGN_KEY
+    columns: [related_incident_id]
+    params: {table: releves_incidents, columns: [incident_id]}
+    action: FLAG
+    reason: Valeur saisie conservée même si l'incident est introuvable.
+    decision: ADR 005 règle 3
+
+  - id: maintenance_duration_range
+    table: maintenance
+    type: RANGE
+    columns: [duration_hours]
+    params: {min: 0}
+    action: FLAG
+    reason: Durée négative impossible.
+
+  # --- Télémétrie ----------------------------------------------------------------
+  - id: production_during_maintenance
+    table: telemetry
+    type: RANGE
+    columns: [pieces_produced]
+    params: {max: 0}
+    when: {in_maintenance: true}
+    action: FLAG
+    reason: >-
+      Une maintenance arrête la machine : une production non nulle pendant
+      l'intervention est incohérente (signalée, ni supprimée ni corrigée).
+    decision: ADR 005 règle 6

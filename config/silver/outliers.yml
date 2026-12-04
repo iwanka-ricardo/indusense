@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_OUTLIERS
+description: >-
+  Détection des valeurs atypiques, en signalement seulement (indicateurs
+  OUTLIER et OUT_OF_BOUNDS) : une valeur extrême peut annoncer une panne.
+
+rules:
+  - table: telemetry
+    columns: [temperature_c, pressure_bar, voltage_mean_v, rotation_mean_rpm]
+    partition_by: [machine_code]
+    method: robust_zscore_mad_v1
+    threshold: 3.5
+    # Bornes physiquement certaines uniquement : les plages des capteurs n'ont
+    # pas été fournies (point ouvert de l'ADR 005). pieces_produced n'est pas
+    # testé statistiquement : la capacité est nominale (ADR 005 règle 5).
+    bounds:
+      voltage_mean_v: {min: 0}
+      rotation_mean_rpm: {min: 0}
+      pieces_produced: {min: 0}
+    action: FLAG
+    reason: Signaler sans jamais supprimer ni corriger.
+    decision: ADR 005 règles 5 et 8
