@@ -60,7 +60,6 @@ def test_registre():
 def test_methodes_restant_a_implementer():
     """Se réduit à chaque commit ; vide quand toutes les transformations existent."""
     assert missing_methods(SILVER_CONFIG) == {
-        "merge_local_datetime_v1",  # MERGE
         "normalize_text_v1",  # NORM
         "map_v1", "ordinal_v1",  # ENC
         "hmac_sha256_v1",  # ANO

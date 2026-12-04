@@ -29,6 +29,9 @@ versions : [SemVer](https://semver.org/lang/fr/).
   dans `units.yml`), types SILVER définitifs (valeur non convertible mise en
   quarantaine) et méthode `to_utc_v1` (heure locale ambiguë ou inexistante mise
   en quarantaine).
+- Méthode MERGE `merge_local_datetime_v1` : `date + time` des incidents (heure de
+  Paris) -> `incident_at` en UTC ; date ou heure illisible, heure ambiguë ou
+  inexistante (changement d'heure) mises en quarantaine.
 
 ### Modifié
 
