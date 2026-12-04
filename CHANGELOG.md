@@ -22,6 +22,13 @@ versions : [SemVer](https://semver.org/lang/fr/).
   seules colonnes citées par les contrats (minimisation), lecture de toutes les
   tables dans un même instantané, empreinte de la configuration SILVER,
   enregistrement des exécutions dans `meta.silver_runs`.
+- Transformations SILVER, interface commune (`silver/transformers/base.py`) :
+  `SilverFrame` (colonnes BRONZE en lecture seule, colonnes SILVER construites,
+  indicateurs de qualité, quarantaine), registre des méthodes de colonne
+  versionnées (`silver/registry.py`), renommage, conversion d'unités (déclarée
+  dans `units.yml`), types SILVER définitifs (valeur non convertible mise en
+  quarantaine) et méthode `to_utc_v1` (heure locale ambiguë ou inexistante mise
+  en quarantaine).
 
 ### Modifié
 

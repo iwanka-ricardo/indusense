@@ -156,6 +156,10 @@ Vérifiées au chargement, entre documents et avec les contrats BRONZE :
 - une colonne BRONZE `pii: true` n'est jamais reprise en clair : transformation `ANO`
   ou `dropped`, et une règle dans `anonymization.yml` ;
 - un horodatage BRONZE sans fuseau impose `source.timezone` ;
+- un horodatage BRONZE sans fuseau n'est jamais copié tel quel en `TIMESTAMPTZ`
+  (transformation `STD to_utc_v1` obligatoire) ;
+- une colonne copiée garde l'unité de sa source BRONZE, ou déclare une conversion
+  (`conversions` de `units.yml` : valeur × `factor` + `offset`) ;
 - les unités, les tables et les colonnes citées par les règles existent ;
 - les valeurs aberrantes sont toujours `FLAG`, jamais supprimées ;
 - un seul document de chaque sorte de règles.

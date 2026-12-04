@@ -803,6 +803,14 @@
           },
           "title": "Units",
           "type": "object"
+        },
+        "conversions": {
+          "description": "Conversions BRONZE -> SILVER ; aucune en v1 (unités identiques)",
+          "items": {
+            "$ref": "#/$defs/UnitConversion"
+          },
+          "title": "Conversions",
+          "type": "array"
         }
       },
       "required": [
@@ -876,6 +884,46 @@
         "description"
       ],
       "title": "Unit",
+      "type": "object"
+    },
+    "UnitConversion": {
+      "additionalProperties": false,
+      "description": "Conversion affine : valeur SILVER = valeur BRONZE × factor + offset.",
+      "properties": {
+        "from": {
+          "description": "Unité BRONZE",
+          "pattern": "^[A-Z][A-Z_]*$",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "description": "Unité SILVER",
+          "pattern": "^[A-Z][A-Z_]*$",
+          "title": "To",
+          "type": "string"
+        },
+        "factor": {
+          "title": "Factor",
+          "type": "number"
+        },
+        "offset": {
+          "default": 0.0,
+          "title": "Offset",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "factor",
+        "description"
+      ],
+      "title": "UnitConversion",
       "type": "object"
     },
     "Version": {

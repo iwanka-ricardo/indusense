@@ -202,11 +202,51 @@ class Unit(_StrictModel):
     description: str = Field(min_length=1)
 
 
+class UnitConversion(_StrictModel):
+    """Conversion affine : valeur SILVER = valeur BRONZE × factor + offset."""
+
+    from_: str = Field(alias="from", pattern=UNIT_PATTERN, description="Unité BRONZE")
+    to: str = Field(pattern=UNIT_PATTERN, description="Unité SILVER")
+    factor: float
+    offset: float = 0.0
+    description: str = Field(min_length=1)
+
+    @field_validator("factor")
+    @classmethod
+    def _non_zero(cls, value: float) -> float:
+        if value == 0:
+            raise ValueError("factor ne peut pas être nul")
+        return value
+
+
 class SilverUnits(_StrictModel):
     version: Version
     kind: Literal["SILVER_UNITS"]
     description: str = Field(min_length=1)
     units: dict[Annotated[str, Field(pattern=UNIT_PATTERN)], Unit] = Field(min_length=1)
+    conversions: list[UnitConversion] = Field(
+        default_factory=list, description="Conversions BRONZE -> SILVER ; aucune en v1 (unités identiques)"
+    )
+
+    @model_validator(mode="after")
+    def _known_units(self) -> Self:
+        errors: list[str] = []
+        pairs = [(c.from_, c.to) for c in self.conversions]
+        for source, target in pairs:
+            unknown = sorted({source, target} - self.units.keys())
+            if unknown:
+                errors.append(f"conversion {source} -> {target} : unités inconnues {unknown}")
+            if source == target:
+                errors.append(f"conversion {source} -> {target} : unités identiques")
+        duplicates = sorted({p for p in pairs if pairs.count(p) > 1})
+        if duplicates:
+            errors.append(f"conversions en double : {duplicates}")
+        if errors:
+            raise ValueError("\n".join(errors))
+        return self
+
+    def conversion(self, source: str, target: str) -> UnitConversion | None:
+        return next((c for c in self.conversions if (c.from_, c.to) == (source, target)), None)
 
 
 class AnonymizationAction(StrEnum):
@@ -422,6 +462,14 @@ def _check_table(contract: SilverTableContract, bronze: BronzeContract, units: S
     for c in contract.columns:
         if c.unit is not None and c.unit not in units.units:
             errors.append(f"{c.name} : unité inconnue {c.unit!r} (document units)")
+        if c.transform is None and c.sources[0] in bronze_columns:
+            source = bronze_columns[c.sources[0]]
+            if source.unit and c.unit is None:
+                errors.append(f"{c.name} : unité BRONZE {source.unit} perdue (déclarer 'unit')")
+            elif source.unit and c.unit != source.unit and units.conversion(source.unit, c.unit) is None:  # type: ignore[arg-type]
+                errors.append(f"{c.name} : aucune conversion {source.unit} -> {c.unit} (document units)")
+            if c.type == "TIMESTAMPTZ" and source.type is ColumnType.TIMESTAMP:
+                errors.append(f"{c.name} : horodatage sans fuseau copié tel quel (transformation STD to_utc_v1 requise)")
         pii = [s for s in c.sources if s in bronze_columns and bronze_columns[s].pii]
         if pii and (c.transform is None or c.transform.code is not TransformCode.ANO):
             errors.append(f"{c.name} : reprend une donnée personnelle {pii} sans transformation ANO")
