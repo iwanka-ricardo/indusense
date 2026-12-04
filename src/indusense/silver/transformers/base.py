@@ -44,6 +44,14 @@ class TransformContext:
     contract: SilverTableContract
     bronze: BronzeContract
     params: Mapping[str, Any] = field(default_factory=dict)  # paramètres d'exécution (clé HMAC…)
+    # Tables SILVER déjà calculées (SilverConfig.table_order), lues par les dérivations
+    # et les clés étrangères ; jamais modifiées.
+    frames: Mapping[str, "SilverFrame"] = field(default_factory=dict)
+
+    def frame_of(self, table: str) -> "SilverFrame":
+        if table not in self.frames:
+            raise KeyError(f"table SILVER {table} pas encore calculée (voir SilverConfig.table_order)")
+        return self.frames[table]
 
     @property
     def document(self) -> str:

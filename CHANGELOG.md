@@ -45,6 +45,14 @@ versions : [SemVer](https://semver.org/lang/fr/).
   conservée pour la validation) et `ordinal_v1` (rang de criticité) ;
   normalisation NORM `normalize_text_v1` (forme Unicode, espaces, casse, accents
   conservés, texte vide -> absent).
+- Dérivations DERIVE (`silver/transformers/deriver.py`) : `in_maintenance`
+  (heure chevauchant une intervention), `incident_link_consistent` (lien saisi :
+  même machine, incident antérieur) et `inferred_incident_id` (dernier incident
+  de la même machine dans les 48 h, interventions réactives).
+- Validation (`silver/validator.py`) : NOT NULL du contrat, règles de
+  `quality_rules.yml` (RANGE, ALLOWED_VALUES, FOREIGN_KEY, TIME_WINDOW, condition
+  `when`), indicateur `CAST_ERROR` ; ordre de calcul des tables déduit des
+  dépendances (dépendance circulaire refusée).
 
 ### Modifié
 

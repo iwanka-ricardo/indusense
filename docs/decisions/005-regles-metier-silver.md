@@ -75,4 +75,12 @@ valeur personnelle affichée) a servi de base à la discussion :
 - **Badge partagé** (5 badges, 2 noms chacun) : badge d'équipe ou erreur de saisie ?
   Sans effet sur la règle 9, mais utile pour interpréter les analyses par opérateur.
 - **Production pendant les maintenances** : à remonter au métier (horodatage ou
-  durée des maintenances, ou télémétrie à revoir).
+  durée des maintenances, ou télémétrie à revoir). Mesuré par la validation :
+  402 heures en maintenance, dont **400 avec production > 0** (indicateur
+  `production_during_maintenance`).
+- **Lien maintenance ↔ incident** : sur 25 interventions réactives, le lien saisi
+  est incohérent 24 fois ; le seul lien « cohérent » (même machine, incident
+  antérieur) date de 55 jours avant l'intervention. Un incident reconstruit
+  (48 h) est trouvé pour les 25, et ne coïncide jamais avec le lien saisi. À
+  confirmer : faut-il un délai maximal dans la règle de cohérence ? Le lien
+  reconstruit peut-il être retenu en GOLD ?

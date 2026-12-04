@@ -434,6 +434,36 @@ class SilverConfig:
     outliers: SilverOutliers
     quality_rules: SilverQualityRules
 
+    def dependencies(self) -> dict[str, set[str]]:
+        """Tables SILVER dont chaque table a besoin : clés étrangères et dérivations.
+
+        Une dérivation (DERIVE) désigne les tables qu'elle lit par des paramètres
+        nommés `*_table` (ex. `maintenance_table: maintenance`).
+        """
+        needs: dict[str, set[str]] = {name: set() for name in self.tables}
+        for rule in self.quality_rules.rules:
+            if rule.type is CheckType.FOREIGN_KEY and rule.params["table"] != rule.table:
+                needs[rule.table].add(rule.params["table"])
+        for name, table in self.tables.items():
+            for column in table.columns:
+                if column.transform and column.transform.code is TransformCode.DERIVE:
+                    needs[name] |= {
+                        v for k, v in column.transform.params.items() if k.endswith("_table") and v != name
+                    }
+        return needs
+
+    def table_order(self) -> list[str]:
+        """Ordre de calcul : chaque table après celles dont elle dépend (tri topologique stable)."""
+        needs = {name: set(deps) for name, deps in self.dependencies().items()}
+        order: list[str] = []
+        while needs:
+            ready = sorted(name for name, deps in needs.items() if not deps - set(order))
+            if not ready:
+                raise ValueError(f"dépendances circulaires entre tables SILVER : {sorted(needs)}")
+            order.extend(ready[:1])
+            needs.pop(ready[0])
+        return order
+
 
 RULE_DOCUMENTS: dict[str, type[BaseModel]] = {
     "units": SilverUnits,
@@ -612,6 +642,15 @@ def build_silver_config(
     if not errors:
         errors.extend(_check_anonymization(config.anonymization, tables, bronze))
         errors.extend(_check_rules(config))
+    if not errors:
+        unknown = sorted({d for deps in config.dependencies().values() for d in deps} - tables.keys())
+        if unknown:
+            errors.append(f"dérivations : tables SILVER inconnues {unknown}")
+        else:
+            try:
+                config.table_order()
+            except ValueError as exc:
+                errors.append(str(exc))
     if errors:
         raise ConfigError(directory, errors)
     return config

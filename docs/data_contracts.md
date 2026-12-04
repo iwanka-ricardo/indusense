@@ -185,9 +185,27 @@ Aucune clé étrangère entre tables SILVER : l'intégrité est contrôlée par
 ### Indicateurs de qualité
 
 Une ligne conservée malgré un problème porte un indicateur dans la colonne technique
-`_quality_flags` : code du transformer (`DUPLICATE_KEY`, `IMPUTED`, `SENSOR_GAP`,
-`OUTLIER`, `OUT_OF_BOUNDS`) ou identifiant de la règle de qualité (`production_during_maintenance`…).
-Une ligne en `QUARANTINE` est déplacée dans `silver.quarantine` avec la règle et le motif.
+`_quality_flags`, rangé par colonne (`_row` : la ligne entière) :
+
+| Indicateur | Posé par |
+|---|---|
+| `DUPLICATE_KEY` | dédoublonnage : ligne conservée parmi plusieurs de même clé |
+| `CAST_ERROR` | validation : valeur BRONZE non convertible, arrivée NULL |
+| `IMPUTED`, `SENSOR_GAP` | imputation |
+| `OUTLIER`, `OUT_OF_BOUNDS` | valeurs aberrantes |
+| identifiant d'une règle `FLAG` (`production_during_maintenance`…) | règles de qualité |
+
+Une ligne écartée est déplacée dans `silver.quarantine` avec la règle et le motif :
+`type_conversion`, méthode de colonne (`to_utc_v1`, `merge_local_datetime_v1`),
+`duplicate_removed`, `duplicate_conflict`, `not_null`, ou identifiant d'une règle
+`QUARANTINE`. Ordre de validation : NOT NULL, puis règles dans l'ordre du fichier ;
+une ligne n'est écartée qu'une fois.
+
+### Ordre de calcul des tables
+
+Une table est calculée après celles qu'elle lit (clés étrangères, paramètres
+`*_table` des dérivations) : `machine`, `releves_incidents`, `maintenance`,
+`telemetry`. Une dépendance circulaire est refusée par `make contracts`.
 
 ### Modifier un contrat SILVER
 

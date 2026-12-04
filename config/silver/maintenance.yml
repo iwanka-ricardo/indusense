@@ -99,10 +99,11 @@ columns:
     transform:
       code: DERIVE
       method: last_incident_same_machine_v1
-      params: {incidents_table: releves_incidents, window_hours: 48}
+      params: {incidents_table: releves_incidents, window_hours: 48, maintenance_types: [REACTIVE]}
       reason: >-
-        Lien reconstruit pour les interventions réactives : dernier incident de la
-        même machine dans les 48 h précédant l'intervention. Le choix entre ce lien
+        Lien reconstruit pour les interventions réactives (une intervention
+        proactive n'a pas d'incident d'origine) : dernier incident de la même
+        machine dans les 48 h précédant l'intervention. Le choix entre ce lien
         et le lien saisi se fait en GOLD.
       decision: ADR 005 règle 3
     description: Incident d'origine probable (interventions réactives) ; NULL si aucun.

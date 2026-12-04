@@ -57,8 +57,5 @@ def test_registre():
         get_method("inconnue_v1", TransformCode.STD)
 
 
-def test_methodes_restant_a_implementer():
-    """Se réduit à chaque commit ; vide quand toutes les transformations existent."""
-    assert missing_methods(SILVER_CONFIG) == {
-        "maintenance_window_v1", "incident_link_check_v1", "last_incident_same_machine_v1",  # DERIVE
-    }
+def test_toutes_les_methodes_des_contrats_sont_implementees():
+    assert missing_methods(SILVER_CONFIG) == set()

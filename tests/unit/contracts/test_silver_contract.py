@@ -193,3 +193,28 @@ def test_document_de_regles_manquant(silver_dir):
 def test_table_bronze_inconnue(silver_dir):
     edit(silver_dir, "machine.yml", lambda d: d["source"].update(bronze_table="machines"))
     assert_rejected(silver_dir, "machine : table BRONZE inconnue 'machines'")
+
+
+def test_ordre_de_calcul_des_tables():
+    config = load_silver_contracts(SILVER_DIR, BRONZE_DIR)
+    assert config.table_order() == ["machine", "releves_incidents", "maintenance", "telemetry"]
+
+
+def test_dependance_circulaire_refusee(silver_dir):
+    # machine -> telemetry (dérivation fictive) alors que telemetry -> machine (clé étrangère)
+    def cycle(d):
+        d["columns"].append({
+            "name": "heures_mesurees", "type": "INTEGER", "description": "x",
+            "transform": {"code": "DERIVE", "method": "compte_v1", "params": {"source_table": "telemetry"}, "reason": "x"},
+        })
+
+    edit(silver_dir, "machine.yml", cycle)
+    assert_rejected(silver_dir, "dépendances circulaires entre tables SILVER")
+
+
+def test_derivation_vers_table_inconnue(silver_dir):
+    def unknown(d):
+        column_of(d, "in_maintenance")["transform"]["params"]["maintenance_table"] = "interventions"
+
+    edit(silver_dir, "telemetry.yml", unknown)
+    assert_rejected(silver_dir, "dérivations : tables SILVER inconnues ['interventions']")
