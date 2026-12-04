@@ -42,10 +42,18 @@ et 0,1 tr/min et des pièces identiques ; aucun lien avec les changements d'heur
 Elle remplace le point 2 ci-dessus (quarantaine systématique) :
 
 1. **Première ligne conservée** (plus petit `_row_number`, traçable à une seule
-   ligne BRONZE) + indicateur `had_duplicates`.
+   ligne BRONZE) + indicateur `DUPLICATE_KEY` (colonne `_quality_flags`).
 2. **Quarantaine** du groupe si l'écart dépasse **0,5 °C** ou **1 bar** (ou si
    `pieces_produced` diffère).
 3. Doublons exacts : aucun dans le jeu actuel ; le point 1 reste valable.
+
+Implémentation (`silver/transformers/deduplicator.py`) : les lignes écartées sont
+tracées dans `silver.quarantine` (règle `duplicate_removed`, motif citant la ligne
+conservée) ; un groupe hors tolérance y part entier (`duplicate_conflict`).
+Résultat sur le jeu de référence : 1 346 lignes écartées, 0 conflit. Dans 23
+groupes, la ligne conservée a une mesure absente que porte un doublon : la règle
+« première ligne » ne la reprend pas (valeur conservée en quarantaine et en BRONZE,
+trou éventuellement comblé par l'imputation).
 
 ## Conséquences
 

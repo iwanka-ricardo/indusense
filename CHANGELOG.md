@@ -32,6 +32,11 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Méthode MERGE `merge_local_datetime_v1` : `date + time` des incidents (heure de
   Paris) -> `incident_at` en UTC ; date ou heure illisible, heure ambiguë ou
   inexistante (changement d'heure) mises en quarantaine.
+- Dédoublonnage (`Deduplicator`, `deduplication.yml`) : première ligne conservée
+  avec l'indicateur `DUPLICATE_KEY`, lignes écartées tracées (`duplicate_removed`) ;
+  groupe hors tolérance (0,5 °C, 1 bar, pièces) mis en quarantaine
+  (`duplicate_conflict`). Télémétrie réelle : 1 340 groupes, 1 346 lignes
+  écartées, 0 conflit, 134 280 lignes (grille complète).
 
 ### Modifié
 

@@ -41,8 +41,8 @@ Une maintenance arrête la machine.
 Elle précise le point 2 ci-dessus (méthode retenue) :
 
 1. **Interpolation temporelle par machine** des séries de **3 h au plus**
-   (méthode `linear_time_v1`, indicateur `was_imputed`).
-2. Séries plus longues : valeur laissée **NULL** + indicateur `sensor_gap`
+   (méthode `linear_time_v1`, indicateur `IMPUTED` dans `_quality_flags`).
+2. Séries plus longues : valeur laissée **NULL** + indicateur `SENSOR_GAP`
    (l'absence reste un signal utilisable en GOLD).
 3. **Jamais** d'interpolation à travers une maintenance (heures `in_maintenance`).
 4. L'imputation s'applique après la détection des valeurs aberrantes, pour ne pas

@@ -65,13 +65,17 @@ class SilverFrame:
         source = source.reset_index(drop=True)
         return cls(table=table, source=source, data=source.loc[:, list(LINEAGE)].copy())
 
-    def quarantine(self, mask: pd.Series, rule: str, document: str, reason: str) -> int:
-        """Retire les lignes où `mask` est vrai (NA = faux) ; renvoie leur nombre."""
+    def quarantine(self, mask: pd.Series, rule: str, document: str, reason: str | pd.Series) -> int:
+        """Retire les lignes où `mask` est vrai (NA = faux) ; renvoie leur nombre.
+
+        `reason` : un motif commun, ou une série de motifs (un par ligne, même index).
+        """
         mask = mask.reindex(self.data.index).fillna(False).astype(bool)
         removed = self.data.loc[mask]
         for label, row in removed.iterrows():
             self.quarantined.append(QuarantinedRow(
-                table=self.table, rule=rule, document=document, reason=reason,
+                table=self.table, rule=rule, document=document,
+                reason=str(reason[label]) if isinstance(reason, pd.Series) else reason,
                 batch_id=str(row[BATCH_ID]), source_hash=str(row[SOURCE_HASH]), row_number=int(row[ROW_NUMBER]),
                 record={k: v for k, v in row.items() if k not in LINEAGE},
             ))

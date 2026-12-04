@@ -4,4 +4,4 @@ L'import de ce paquet enregistre toutes les méthodes de colonne dans le registr
 (`indusense.silver.registry`) : le pipeline et les tests l'importent avant usage.
 """
 
-from indusense.silver.transformers import merger, renamer, type_converter, unit_converter  # noqa: F401
+from indusense.silver.transformers import deduplicator, merger, renamer, type_converter, unit_converter  # noqa: F401
