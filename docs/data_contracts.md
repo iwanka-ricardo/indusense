@@ -1,4 +1,6 @@
-# Contrats de données BRONZE (format v2)
+# Contrats de données
+
+## BRONZE (format v2)
 
 Un contrat (`config/bronze/<table>.yml`) décrit une source : comment la lire,
 où la charger, quelles colonnes elle contient et quelles transformations
@@ -8,7 +10,7 @@ devront être exécutées en SILVER. Il **génère** la table `bronze.<table>` e
 Modèle et règles : `src/indusense/contracts/bronze.py`. JSON Schema (autocomplétion
 dans l'éditeur) : `config/schema/bronze.v2.schema.json`, régénéré par `make schemas`.
 
-## Contrats actuels
+### Contrats actuels
 
 | Contrat | Source | Table | Clé naturelle |
 |---|---|---|---|
@@ -17,7 +19,7 @@ dans l'éditeur) : `config/schema/bronze.v2.schema.json`, régénéré par `make
 | `machine.yml` | `data/incoming/machine.sql` (INSERT `machine`) | `bronze.machine` | `machine_code` |
 | `maintenance.yml` | `data/incoming/machine.sql` (INSERT `maintenance`) | `bronze.maintenance` | `maintenance_id` |
 
-## Structure
+### Structure
 
 ```yaml
 # yaml-language-server: $schema=../schema/bronze.v2.schema.json
@@ -60,7 +62,7 @@ open_questions:              # décisions métier à obtenir avant SILVER
   - "…"
 ```
 
-## Règles de validation
+### Règles de validation
 
 `make contracts` valide tous les contrats ; toutes les erreurs sont listées ensemble,
 localisées par fichier et chemin.
@@ -81,7 +83,7 @@ et fuseau existants, options cohérentes avec le format.
 non déclarée ou en double : la source est refusée. Ordre différent : avertissement
 seulement (association par nom).
 
-## Ajouter une source
+### Ajouter une source
 
 1. Déposer le fichier dans `data/incoming/`.
 2. Écrire `config/bronze/<table>.yml` (s'aider du profil : notebook `identites_fichiers.ipynb`).
@@ -92,7 +94,7 @@ seulement (association par nom).
 7. Lire `artifacts/ingestion/data_dictionary.json` : types inférés ≠ déclarés,
    `nullable` violés, erreurs de conversion → corriger le contrat ou ouvrir une question.
 
-## Modifier un contrat
+### Modifier un contrat
 
 | Changement | Version | Migration |
 |---|---|---|
@@ -103,3 +105,70 @@ seulement (association par nom).
 
 Toujours terminer par `make check-schema`. Chaque lot enregistre `contract_version`
 et l'empreinte SHA-256 du fichier : on sait quelle règle exacte a été appliquée.
+
+## SILVER (format v1)
+
+Le dossier `config/silver/` décrit les tables SILVER et les traitements qui les
+produisent. Chaque document est identifié par son champ `kind`. Les règles métier
+appliquées sont celles de la [décision 005](decisions/005-regles-metier-silver.md).
+
+Modèle et règles : `src/indusense/contracts/silver.py`. JSON Schema :
+`config/schema/silver.v1.schema.json`, régénéré par `make schemas`.
+Validation : `make contracts`.
+
+### Documents
+
+| Fichier | `kind` | Rôle |
+|---|---|---|
+| `telemetry.yml`, `releves_incidents.yml`, `maintenance.yml`, `machine.yml` | `SILVER_TABLE` | schéma d'une table SILVER : colonnes, origine BRONZE, transformation, colonnes écartées |
+| `units.yml` | `SILVER_UNITS` | catalogue des unités (aucune conversion en v1) |
+| `anonymization.yml` | `SILVER_ANONYMIZATION` | sort de chaque donnée personnelle : pseudonymisée ou écartée |
+| `deduplication.yml` | `SILVER_DEDUPLICATION` | clé, ligne conservée, tolérances, quarantaine |
+| `imputation.yml` | `SILVER_IMPUTATION` | méthode, durée maximale comblée, barrière (maintenance) |
+| `outliers.yml` | `SILVER_OUTLIERS` | détection statistique et bornes physiques, signalement seulement |
+| `quality_rules.yml` | `SILVER_QUALITY_RULES` | contrôles (clés étrangères, plages, valeurs autorisées, créneaux horaires) |
+
+### Colonne d'une table SILVER
+
+```yaml
+- name: measured_at            # nom SILVER
+  type: TIMESTAMPTZ            # type SQL
+  sources: [timestamp]         # colonne(s) BRONZE d'origine (vide : colonne calculée)
+  transform:                   # absent : copie typée de l'unique source
+    code: STD                  # STD, MERGE, NORM, ENC, ANO, DERIVE
+    method: to_utc_v1          # méthode versionnée
+    params: {}
+    reason: Pourquoi cette transformation.
+    decision: ADR 005 règles 1 et 2
+  nullable: false
+  unit: CELSIUS                # code du document units
+  description: Début de l'heure de mesure, en UTC.
+```
+
+Les traitements qui portent sur des lignes (dédoublonnage, imputation, valeurs
+aberrantes, règles de qualité) sont décrits dans les documents de règles.
+
+### Règles de cohérence
+
+Vérifiées au chargement, entre documents et avec les contrats BRONZE :
+
+- chaque colonne BRONZE est **reprise** (`sources`) ou **écartée** (`dropped`, avec justification) ;
+- une colonne BRONZE `pii: true` n'est jamais reprise en clair : transformation `ANO`
+  ou `dropped`, et une règle dans `anonymization.yml` ;
+- un horodatage BRONZE sans fuseau impose `source.timezone` ;
+- les unités, les tables et les colonnes citées par les règles existent ;
+- les valeurs aberrantes sont toujours `FLAG`, jamais supprimées ;
+- un seul document de chaque sorte de règles.
+
+### Indicateurs de qualité
+
+Une ligne conservée malgré un problème porte un indicateur dans la colonne technique
+`_quality_flags` : code du transformer (`DUPLICATE_KEY`, `IMPUTED`, `SENSOR_GAP`,
+`OUTLIER`, `OUT_OF_BOUNDS`) ou identifiant de la règle de qualité (`production_during_maintenance`…).
+Une ligne en `QUARANTINE` est déplacée dans `silver.quarantine` avec la règle et le motif.
+
+### Modifier un contrat SILVER
+
+Toute modification d'un paramètre (seuil, méthode, correspondance) change le
+résultat : nouvelle version du document, puis recalcul complet de SILVER. Une
+nouvelle logique de méthode impose un nouveau suffixe (`_v2`).

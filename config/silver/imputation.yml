@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_IMPUTATION
+description: >-
+  Comblement des mesures manquantes courtes. Valeur imputée : indicateur
+  IMPUTED ; série trop longue laissée NULL : indicateur SENSOR_GAP.
+
+rules:
+  - table: telemetry
+    columns: [temperature_c, pressure_bar, voltage_mean_v, rotation_mean_rpm]
+    partition_by: [machine_code]
+    order_by: measured_at
+    method: linear_time_v1
+    max_gap_hours: 3
+    barrier: in_maintenance # jamais d'interpolation à travers une maintenance
+    reason: >-
+      Les valeurs manquantes sont des pannes de capteur (séries de 2 à 15 h).
+      pieces_produced n'est jamais imputé (comptage, jamais vide).
+    decision: ADR 005 règle 7 ; ADR 003

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_ANONYMIZATION
+description: >-
+  Traitement des données personnelles (colonnes BRONZE pii: true) : chacune est
+  soit pseudonymisée, soit écartée. Aucune n'est reprise en clair.
+
+method: hmac_sha256_v1 # ADR 004
+key_env: PSEUDONYMIZATION_KEY # clé secrète, jamais versionnée
+
+rules:
+  - table: releves_incidents
+    column: operator_badge
+    action: PSEUDONYMIZE
+    target: operator_key
+    reason: Seul identifiant d'opérateur conservé, sous forme de pseudonyme stable.
+    decision: ADR 005 règle 9
+
+  - table: releves_incidents
+    column: operator_name
+    action: DROP
+    reason: "Minimisation RGPD : le nom n'est pas nécessaire aux analyses."
+    decision: ADR 005 règle 9

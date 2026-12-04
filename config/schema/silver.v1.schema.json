@@ -1,0 +1,916 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contrat SILVER v1",
+  "$defs": {
+    "AnonymizationAction": {
+      "enum": [
+        "PSEUDONYMIZE",
+        "DROP"
+      ],
+      "title": "AnonymizationAction",
+      "type": "string"
+    },
+    "AnonymizationRule": {
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Table SILVER"
+        },
+        "column": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Colonne BRONZE personnelle (pii: true)"
+        },
+        "action": {
+          "$ref": "#/$defs/AnonymizationAction"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colonne SILVER produite (PSEUDONYMIZE)"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "default": null
+        }
+      },
+      "required": [
+        "table",
+        "column",
+        "action",
+        "reason"
+      ],
+      "title": "AnonymizationRule",
+      "type": "object"
+    },
+    "Bounds": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        }
+      },
+      "title": "Bounds",
+      "type": "object"
+    },
+    "CheckType": {
+      "enum": [
+        "RANGE",
+        "ALLOWED_VALUES",
+        "FOREIGN_KEY",
+        "TIME_WINDOW"
+      ],
+      "title": "CheckType",
+      "type": "string"
+    },
+    "Decision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Décision de référence, ex. 'ADR 005 règle 4'"
+    },
+    "DeduplicationRule": {
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "key": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "title": "Key",
+          "type": "array"
+        },
+        "keep": {
+          "const": "FIRST",
+          "description": "FIRST : plus petit _row_number de la version BRONZE",
+          "title": "Keep",
+          "type": "string"
+        },
+        "tolerances": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "description": "Écart maximal toléré entre lignes d'une même clé, par colonne",
+          "propertyNames": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Tolerances",
+          "type": "object"
+        },
+        "on_exceed": {
+          "const": "QUARANTINE",
+          "description": "Traitement du groupe si une tolérance est dépassée",
+          "title": "On Exceed",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "default": null
+        }
+      },
+      "required": [
+        "table",
+        "key",
+        "keep",
+        "on_exceed",
+        "reason"
+      ],
+      "title": "DeduplicationRule",
+      "type": "object"
+    },
+    "DroppedColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Colonne BRONZE non reprise en SILVER"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "default": null
+        }
+      },
+      "required": [
+        "column",
+        "reason"
+      ],
+      "title": "DroppedColumn",
+      "type": "object"
+    },
+    "Identifier": {
+      "description": "Identifiant SQL en minuscules",
+      "maxLength": 59,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+    },
+    "ImputationRule": {
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "partition_by": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "title": "Partition By",
+          "type": "array"
+        },
+        "order_by": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "method": {
+          "const": "linear_time_v1",
+          "title": "Method",
+          "type": "string"
+        },
+        "max_gap_hours": {
+          "description": "Séries plus longues : NULL + indicateur SENSOR_GAP",
+          "exclusiveMinimum": 0,
+          "title": "Max Gap Hours",
+          "type": "integer"
+        },
+        "barrier": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colonne BOOLEAN à travers laquelle on n'impute jamais"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "default": null
+        }
+      },
+      "required": [
+        "table",
+        "columns",
+        "partition_by",
+        "order_by",
+        "method",
+        "max_gap_hours",
+        "reason"
+      ],
+      "title": "ImputationRule",
+      "type": "object"
+    },
+    "Method": {
+      "description": "Méthode versionnée (ex. to_utc_v1)",
+      "pattern": "^[a-z][a-z0-9_]*_v\\d+$",
+      "type": "string"
+    },
+    "OutlierRule": {
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "columns": {
+          "description": "Colonnes soumises à la détection statistique",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "partition_by": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Partition By",
+          "type": "array"
+        },
+        "method": {
+          "const": "robust_zscore_mad_v1",
+          "title": "Method",
+          "type": "string"
+        },
+        "threshold": {
+          "exclusiveMinimum": 0,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "bounds": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Bounds"
+          },
+          "description": "Bornes physiques certaines (indicateur OUT_OF_BOUNDS)",
+          "propertyNames": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Bounds",
+          "type": "object"
+        },
+        "action": {
+          "const": "FLAG",
+          "description": "Toujours FLAG : jamais de suppression (ADR 005 règle 8)",
+          "title": "Action",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "default": null
+        }
+      },
+      "required": [
+        "table",
+        "columns",
+        "method",
+        "threshold",
+        "action",
+        "reason"
+      ],
+      "title": "OutlierRule",
+      "type": "object"
+    },
+    "QualityRule": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier",
+          "description": "Identifiant, utilisé comme indicateur dans _quality_flags"
+        },
+        "table": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "$ref": "#/$defs/CheckType"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "when": {
+          "additionalProperties": true,
+          "description": "Contrôle limité aux lignes où ces colonnes valent ces valeurs",
+          "propertyNames": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "When",
+          "type": "object"
+        },
+        "action": {
+          "$ref": "#/$defs/RowAction"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "table",
+        "type",
+        "columns",
+        "action",
+        "reason"
+      ],
+      "title": "QualityRule",
+      "type": "object"
+    },
+    "Reason": {
+      "description": "Justification (principe d'explicabilité)",
+      "minLength": 1,
+      "type": "string"
+    },
+    "RowAction": {
+      "enum": [
+        "FLAG",
+        "QUARANTINE"
+      ],
+      "title": "RowAction",
+      "type": "string"
+    },
+    "RuleDocument": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SilverUnits"
+        },
+        {
+          "$ref": "#/$defs/SilverAnonymization"
+        },
+        {
+          "$ref": "#/$defs/SilverDeduplication"
+        },
+        {
+          "$ref": "#/$defs/SilverImputation"
+        },
+        {
+          "$ref": "#/$defs/SilverOutliers"
+        },
+        {
+          "$ref": "#/$defs/SilverQualityRules"
+        }
+      ]
+    },
+    "SilverAnonymization": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "kind": {
+          "const": "SILVER_ANONYMIZATION",
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "method": {
+          "const": "hmac_sha256_v1",
+          "description": "Décision 004",
+          "title": "Method",
+          "type": "string"
+        },
+        "key_env": {
+          "description": "Variable d'environnement de la clé",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Key Env",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/AnonymizationRule"
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "description",
+        "method",
+        "key_env",
+        "rules"
+      ],
+      "title": "SilverAnonymization",
+      "type": "object"
+    },
+    "SilverColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "description": "Type SQL de la colonne SILVER",
+          "pattern": "^[A-Z][A-Z ]*[A-Z](\\(\\d+(,\\d+)?\\))?$",
+          "title": "Type",
+          "type": "string"
+        },
+        "sources": {
+          "description": "Colonnes BRONZE d'origine (target_name)",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "transform": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Transform"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null = copie de l'unique colonne source (renommée si besoin), typée"
+        },
+        "nullable": {
+          "default": true,
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z][A-Z_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Code du document units",
+          "title": "Unit"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "description"
+      ],
+      "title": "SilverColumn",
+      "type": "object"
+    },
+    "SilverDeduplication": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "kind": {
+          "const": "SILVER_DEDUPLICATION",
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/DeduplicationRule"
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "description",
+        "rules"
+      ],
+      "title": "SilverDeduplication",
+      "type": "object"
+    },
+    "SilverImputation": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "kind": {
+          "const": "SILVER_IMPUTATION",
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ImputationRule"
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "description",
+        "rules"
+      ],
+      "title": "SilverImputation",
+      "type": "object"
+    },
+    "SilverOutliers": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "kind": {
+          "const": "SILVER_OUTLIERS",
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/OutlierRule"
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "description",
+        "rules"
+      ],
+      "title": "SilverOutliers",
+      "type": "object"
+    },
+    "SilverQualityRules": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "kind": {
+          "const": "SILVER_QUALITY_RULES",
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/QualityRule"
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "description",
+        "rules"
+      ],
+      "title": "SilverQualityRules",
+      "type": "object"
+    },
+    "SilverSource": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze_table": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "version_policy": {
+          "$ref": "#/$defs/VersionPolicy",
+          "default": "LATEST_SUCCESS"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fuseau IANA des horodatages sources sans fuseau (obligatoire s'il y en a)",
+          "title": "Timezone"
+        }
+      },
+      "required": [
+        "bronze_table"
+      ],
+      "title": "SilverSource",
+      "type": "object"
+    },
+    "SilverTableContract": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "kind": {
+          "const": "SILVER_TABLE",
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SilverSource"
+        },
+        "target": {
+          "$ref": "#/$defs/SilverTarget"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/SilverColumn"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "dropped": {
+          "items": {
+            "$ref": "#/$defs/DroppedColumn"
+          },
+          "title": "Dropped",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "description",
+        "source",
+        "target",
+        "columns"
+      ],
+      "title": "SilverTableContract",
+      "type": "object"
+    },
+    "SilverTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "silver",
+          "default": "silver",
+          "title": "Schema",
+          "type": "string"
+        },
+        "table": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "primary_key": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "title": "Primary Key",
+          "type": "array"
+        }
+      },
+      "required": [
+        "table",
+        "primary_key"
+      ],
+      "title": "SilverTarget",
+      "type": "object"
+    },
+    "SilverUnits": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "kind": {
+          "const": "SILVER_UNITS",
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "units": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Z][A-Z_]*$": {
+              "$ref": "#/$defs/Unit"
+            }
+          },
+          "title": "Units",
+          "type": "object"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "description",
+        "units"
+      ],
+      "title": "SilverUnits",
+      "type": "object"
+    },
+    "Transform": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/TransformCode"
+        },
+        "method": {
+          "$ref": "#/$defs/Method"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "default": null
+        }
+      },
+      "required": [
+        "code",
+        "method",
+        "reason"
+      ],
+      "title": "Transform",
+      "type": "object"
+    },
+    "TransformCode": {
+      "description": "Transformations exécutées en SILVER (codes BRONZE §3.8 + DERIVE).\n\nDEL, IMP et OUT agissent sur les lignes, pas sur une colonne : ils sont\nparamétrés par les documents de règles (deduplication, imputation, outliers).",
+      "enum": [
+        "STD",
+        "MERGE",
+        "NORM",
+        "ENC",
+        "ANO",
+        "DERIVE"
+      ],
+      "title": "TransformCode",
+      "type": "string"
+    },
+    "Unit": {
+      "additionalProperties": false,
+      "properties": {
+        "symbol": {
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "description"
+      ],
+      "title": "Unit",
+      "type": "object"
+    },
+    "Version": {
+      "description": "Version sémantique",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "type": "string"
+    },
+    "VersionPolicy": {
+      "description": "Version BRONZE lue par SILVER (décisions 001 et 005, règle 12).",
+      "enum": [
+        "LATEST_SUCCESS"
+      ],
+      "title": "VersionPolicy",
+      "type": "string"
+    }
+  },
+  "description": "Un fichier de config/silver/ : son `kind` détermine le modèle appliqué.",
+  "discriminator": {
+    "mapping": {
+      "SILVER_ANONYMIZATION": "#/$defs/RuleDocument",
+      "SILVER_DEDUPLICATION": "#/$defs/RuleDocument",
+      "SILVER_IMPUTATION": "#/$defs/RuleDocument",
+      "SILVER_OUTLIERS": "#/$defs/RuleDocument",
+      "SILVER_QUALITY_RULES": "#/$defs/RuleDocument",
+      "SILVER_TABLE": "#/$defs/SilverTableContract",
+      "SILVER_UNITS": "#/$defs/RuleDocument"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SilverTableContract"
+    },
+    {
+      "$ref": "#/$defs/RuleDocument"
+    }
+  ]
+}

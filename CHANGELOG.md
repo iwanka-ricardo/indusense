@@ -10,6 +10,9 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Décision 005 : règles métier SILVER validées avec le métier (fuseau UTC,
   dédoublonnage, imputation, lien maintenance ↔ incident, pseudonymisation du
   badge et suppression du nom, gravité 1-5, capacités nominales).
+- Contrat SILVER v1 (`config/silver/`, `contracts/silver.py`, JSON Schema
+  `silver.v1.schema.json`) : 4 contrats de table et 6 documents de règles,
+  validés entre eux et avec les contrats BRONZE (`make contracts`).
 
 ### Modifié
 

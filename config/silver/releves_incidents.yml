@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_TABLE
+description: >-
+  Incidents déclarés par les opérateurs : horodatage unique en UTC, opérateur
+  pseudonymisé (badge), équipe codifiée, 9 indicateurs de type conservés.
+
+source:
+  bronze_table: releves_incidents
+  version_policy: LATEST_SUCCESS # ADR 005 règle 12
+  timezone: Europe/Paris # ADR 005 règle 1 : équipes calées sur l'heure locale (6 h, 14 h, 22 h)
+
+target:
+  schema: silver
+  table: releves_incidents
+  primary_key: [incident_id]
+
+columns:
+  - name: incident_id
+    type: VARCHAR(16)
+    sources: [incident_id]
+    nullable: false
+    description: Identifiant de l'incident (INC-000001…).
+
+  - name: incident_at
+    type: TIMESTAMPTZ
+    sources: [date, time]
+    transform:
+      code: MERGE
+      method: merge_local_datetime_v1
+      reason: >-
+        Fusion de la date et de l'heure saisies en heure de Paris, converties en
+        UTC : un horodatage unique, comparable à la télémétrie.
+      decision: ADR 005 règle 1
+    nullable: false
+    description: Date et heure de l'incident, en UTC.
+
+  - name: machine_code
+    type: VARCHAR(16)
+    sources: [machine_id]
+    nullable: false
+    description: Machine concernée (référentiel silver.machine).
+
+  - name: severity
+    type: SMALLINT
+    sources: [severity]
+    nullable: false
+    description: Gravité, échelle ordinale de 1 (faible) à 5 (forte) (ADR 005 règle 10).
+
+  - name: operator_key
+    type: VARCHAR(64)
+    sources: [operator_badge]
+    transform:
+      code: ANO
+      method: hmac_sha256_v1
+      reason: Le badge pseudonymisé identifie l'opérateur sans l'exposer.
+      decision: ADR 004 ; ADR 005 règle 9
+    description: Pseudonyme de l'opérateur (HMAC-SHA-256 du badge, 64 caractères hexadécimaux).
+
+  - name: comment
+    type: TEXT
+    sources: [comment]
+    transform:
+      code: NORM
+      method: normalize_text_v1
+      params: {unicode: NFC, strip: true, collapse_spaces: true, lowercase: true}
+      reason: Libellés libres harmonisés (espaces, casse, forme Unicode) ; accents conservés.
+    description: Commentaire de l'opérateur, normalisé.
+
+  - name: shift_code
+    type: VARCHAR(16)
+    sources: [shift]
+    transform:
+      code: ENC
+      method: map_v1
+      params:
+        mapping: {matin: MORNING, apres-midi: AFTERNOON, nuit: NIGHT}
+      reason: Codes d'équipe stables, indépendants de l'orthographe source.
+    description: Équipe (MORNING 06-14 h, AFTERNOON 14-22 h, NIGHT 22-06 h, heure de Paris).
+
+  - {name: type_surchauffe, type: BOOLEAN, sources: [type_surchauffe], nullable: false, description: "Incident de type surchauffe."}
+  - {name: type_baisse_pression, type: BOOLEAN, sources: [type_baisse_pression], nullable: false, description: "Incident de type baisse de pression."}
+  - {name: type_vibration, type: BOOLEAN, sources: [type_vibration], nullable: false, description: "Incident de type vibration."}
+  - {name: type_bruit_mecanique, type: BOOLEAN, sources: [type_bruit_mecanique], nullable: false, description: "Incident de type bruit mécanique."}
+  - {name: type_surconsommation, type: BOOLEAN, sources: [type_surconsommation], nullable: false, description: "Incident de type surconsommation."}
+  - {name: type_blocage_mecanique, type: BOOLEAN, sources: [type_blocage_mecanique], nullable: false, description: "Incident de type blocage mécanique."}
+  - {name: type_alarme_capteur, type: BOOLEAN, sources: [type_alarme_capteur], nullable: false, description: "Incident de type alarme capteur."}
+  - {name: type_arret_urgence, type: BOOLEAN, sources: [type_arret_urgence], nullable: false, description: "Incident de type arrêt d'urgence."}
+  - {name: type_defaut_qualite, type: BOOLEAN, sources: [type_defaut_qualite], nullable: false, description: "Incident de type défaut qualité."}
+
+dropped:
+  - column: operator_name
+    reason: Nom de l'opérateur inutile aux analyses ; minimisation des données personnelles (RGPD).
+    decision: ADR 005 règle 9

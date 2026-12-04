@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_TABLE
+description: >-
+  Télémétrie horaire nettoyée : une ligne par machine et par heure (UTC, début
+  de l'intervalle), conflits de clé résolus, mesures manquantes imputées ou
+  signalées, heures de maintenance identifiées.
+
+source:
+  bronze_table: telemetry
+  version_policy: LATEST_SUCCESS # ADR 005 règle 12
+  timezone: UTC # ADR 005 règle 1 : série continue aux changements d'heure
+
+target:
+  schema: silver
+  table: telemetry
+  primary_key: [machine_code, measured_at]
+
+columns:
+  - name: machine_code
+    type: VARCHAR(16)
+    sources: [machine_id]
+    nullable: false
+    description: Identifiant de la machine (référentiel silver.machine).
+
+  - name: measured_at
+    type: TIMESTAMPTZ
+    sources: [timestamp]
+    transform:
+      code: STD
+      method: to_utc_v1
+      reason: >-
+        Horodatage source sans fuseau, interprété dans source.timezone puis
+        stocké en TIMESTAMPTZ UTC. Il désigne le début de l'intervalle [t, t + 1 h).
+      decision: ADR 005 règles 1 et 2
+    nullable: false
+    description: Début de l'heure de mesure, en UTC.
+
+  - name: temperature_c
+    type: DOUBLE PRECISION
+    sources: [temperature_c]
+    unit: CELSIUS
+    description: Température moyenne sur l'heure.
+
+  - name: pressure_bar
+    type: DOUBLE PRECISION
+    sources: [pressure_bar]
+    unit: BAR
+    description: Pression relative moyenne sur l'heure, sans conversion (ADR 005 règle 13).
+
+  - name: voltage_mean_v
+    type: DOUBLE PRECISION
+    sources: [voltage_mean_v]
+    unit: VOLT
+    description: Tension électrique moyenne sur l'heure.
+
+  - name: rotation_mean_rpm
+    type: DOUBLE PRECISION
+    sources: [rotation_mean_rpm]
+    unit: RPM
+    description: Vitesse de rotation moyenne sur l'heure.
+
+  - name: pieces_produced
+    type: INTEGER
+    sources: [pieces_produced]
+    unit: PIECE
+    nullable: false
+    description: >-
+      Pièces produites sur l'heure. Peut dépasser la capacité nominale sans être
+      une valeur aberrante (ADR 005 règle 5).
+
+  - name: in_maintenance
+    type: BOOLEAN
+    transform:
+      code: DERIVE
+      method: maintenance_window_v1
+      params: {maintenance_table: maintenance}
+      reason: >-
+        Une maintenance arrête la machine : l'heure est marquée si elle chevauche
+        [maintenance_at, maintenance_at + duration_hours) sur la même machine.
+        Sert de barrière à l'imputation.
+      decision: ADR 005 règles 6 et 7
+    nullable: false
+    description: Vrai si la machine est en maintenance pendant tout ou partie de l'heure.

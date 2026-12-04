@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_DEDUPLICATION
+description: >-
+  Résolution des clés présentes plusieurs fois. La ligne retenue porte
+  l'indicateur DUPLICATE_KEY ; un groupe trop divergent part en quarantaine.
+
+rules:
+  - table: telemetry
+    key: [machine_code, measured_at]
+    keep: FIRST # plus petit _row_number : traçable à une seule ligne BRONZE
+    tolerances:
+      temperature_c: 0.5
+      pressure_bar: 1.0
+      pieces_produced: 0
+    on_exceed: QUARANTINE
+    reason: >-
+      Les 1 340 conflits sont des réémissions (lignes consécutives, écarts
+      inférieurs à 0,07 °C et 0,09 bar, pièces identiques).
+    decision: ADR 005 règle 4 ; ADR 002

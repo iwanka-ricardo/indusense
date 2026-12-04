@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=../schema/silver.v1.schema.json
+version: "1.0.0"
+kind: SILVER_TABLE
+description: >-
+  Interventions de maintenance : type codifié, libellés normalisés, lien vers
+  l'incident d'origine conservé et contrôlé, lien reconstruit proposé.
+
+source:
+  bronze_table: maintenance
+  version_policy: LATEST_SUCCESS # ADR 005 règle 12
+  # pas de timezone : maintenance_at porte déjà son décalage (+00)
+
+target:
+  schema: silver
+  table: maintenance
+  primary_key: [maintenance_id]
+
+columns:
+  - name: maintenance_id
+    type: INTEGER
+    sources: [maintenance_id]
+    nullable: false
+    description: Identifiant de l'intervention.
+
+  - name: machine_code
+    type: VARCHAR(16)
+    sources: [machine_code]
+    nullable: false
+    description: Machine concernée (référentiel silver.machine).
+
+  - name: maintenance_at
+    type: TIMESTAMPTZ
+    sources: [maintenance_at]
+    nullable: false
+    description: Début de l'intervention, en UTC. La machine est à l'arrêt pendant l'intervention (ADR 005 règle 6).
+
+  - name: maintenance_type
+    type: VARCHAR(16)
+    sources: [maintenance_type]
+    transform:
+      code: ENC
+      method: map_v1
+      params:
+        mapping: {proactive: PROACTIVE, reactive: REACTIVE}
+      reason: Codes stables pour le type d'intervention.
+    nullable: false
+    description: Type d'intervention (PROACTIVE, REACTIVE).
+
+  - name: action_type
+    type: TEXT
+    sources: [action_type]
+    nullable: false
+    description: Action réalisée.
+
+  - name: component
+    type: TEXT
+    sources: [component]
+    transform:
+      code: NORM
+      method: normalize_text_v1
+      params: {unicode: NFC, strip: true, collapse_spaces: true, lowercase: true}
+      reason: Libellés libres harmonisés.
+    nullable: false
+    description: Composant concerné, normalisé.
+
+  - name: description
+    type: TEXT
+    sources: [description]
+    transform:
+      code: NORM
+      method: normalize_text_v1
+      params: {unicode: NFC, strip: true, collapse_spaces: true, lowercase: false}
+      reason: Texte libre harmonisé (espaces, forme Unicode) ; casse conservée.
+    nullable: false
+    description: Description de l'intervention, normalisée.
+
+  - name: related_incident_id
+    type: VARCHAR(16)
+    sources: [related_incident_id]
+    description: >-
+      Incident d'origine tel que saisi (NULL pour une intervention proactive).
+      Incohérent dans 24 cas sur 25 : voir incident_link_consistent.
+
+  - name: incident_link_consistent
+    type: BOOLEAN
+    sources: [related_incident_id]
+    transform:
+      code: DERIVE
+      method: incident_link_check_v1
+      params: {incidents_table: releves_incidents}
+      reason: >-
+        Le lien saisi est cohérent si l'incident existe, concerne la même machine
+        et précède l'intervention.
+      decision: ADR 005 règle 3
+    description: Vrai si related_incident_id est cohérent ; NULL sans incident lié.
+
+  - name: inferred_incident_id
+    type: VARCHAR(16)
+    transform:
+      code: DERIVE
+      method: last_incident_same_machine_v1
+      params: {incidents_table: releves_incidents, window_hours: 48}
+      reason: >-
+        Lien reconstruit pour les interventions réactives : dernier incident de la
+        même machine dans les 48 h précédant l'intervention. Le choix entre ce lien
+        et le lien saisi se fait en GOLD.
+      decision: ADR 005 règle 3
+    description: Incident d'origine probable (interventions réactives) ; NULL si aucun.
+
+  - name: duration_hours
+    type: NUMERIC(6,2)
+    sources: [duration_hours]
+    unit: HOUR
+    nullable: false
+    description: Durée de l'intervention (et de l'arrêt machine).
