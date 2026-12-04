@@ -7,7 +7,9 @@ L'import de ce paquet enregistre toutes les méthodes de colonne dans le registr
 from indusense.silver.transformers import (  # noqa: F401
     anonymizer,
     deduplicator,
+    encoder,
     merger,
+    normalizer,
     renamer,
     type_converter,
     unit_converter,

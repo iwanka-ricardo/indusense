@@ -41,6 +41,10 @@ versions : [SemVer](https://semver.org/lang/fr/).
   `operator_key` (HMAC-SHA-256, clé `PSEUDONYMIZATION_KEY` lue dans `.env`,
   arrêt si absente) ; colonnes BRONZE personnelles retirées du frame après calcul ;
   `operator_name` jamais lue.
+- Encodages ENC `map_v1` (équipes, types de maintenance ; valeur inconnue
+  conservée pour la validation) et `ordinal_v1` (rang de criticité) ;
+  normalisation NORM `normalize_text_v1` (forme Unicode, espaces, casse, accents
+  conservés, texte vide -> absent).
 
 ### Modifié
 

@@ -60,7 +60,5 @@ def test_registre():
 def test_methodes_restant_a_implementer():
     """Se réduit à chaque commit ; vide quand toutes les transformations existent."""
     assert missing_methods(SILVER_CONFIG) == {
-        "normalize_text_v1",  # NORM
-        "map_v1", "ordinal_v1",  # ENC
         "maintenance_window_v1", "incident_link_check_v1", "last_incident_same_machine_v1",  # DERIVE
     }
