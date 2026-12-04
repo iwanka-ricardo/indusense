@@ -6,139 +6,19 @@ des vrais contrats `config/bronze/*.yml` : aucune donnée réelle n'est lue ni
 versionnée, et le test suit automatiquement l'évolution des contrats.
 
 Nécessite l'infrastructure Docker (`make up`) ; sinon le module est ignoré.
+Infrastructure (base temporaire, sources générées) : voir conftest.py.
 """
 
-import csv
-import io
-import os
-import shutil
-import subprocess
-import sys
-import uuid
-from collections import defaultdict
-from pathlib import Path
-
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import text
 
-from indusense.bronze.pipeline import run_bronze
-from indusense.contracts.bronze import BronzeContract, ColumnType, SourceFormat
+from indusense.contracts.bronze import ColumnType, SourceFormat
 from indusense.db.models.bronze import BRONZE_TABLES
 from indusense.db.models.meta import BatchStatus
-from indusense.settings import get_settings
+
+from .conftest import ROWS, bronze, count, sample_value, table_rows, write_sources
 
 pytestmark = pytest.mark.integration
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-CONTRACTS_DIR = Path("config/bronze")
-ROWS = 5  # lignes générées par source, plus une copie exacte de la première
-
-
-# --- Base temporaire -------------------------------------------------------------
-@pytest.fixture(scope="module")
-def engine():
-    settings = get_settings()
-    name = f"indusense_test_{uuid.uuid4().hex[:8]}"
-    admin = create_engine(settings.database_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    try:
-        with admin.connect() as connection:
-            connection.exec_driver_sql(f'CREATE DATABASE "{name}"')
-    except OperationalError as exc:
-        admin.dispose()
-        pytest.skip(f"PostgreSQL indisponible (make up) : {exc.orig}")
-    try:
-        migration = subprocess.run(
-            [sys.executable, "-m", "alembic", "upgrade", "head"],
-            cwd=PROJECT_ROOT, env={**os.environ, "DB_NAME": name}, capture_output=True, text=True,
-        )
-        assert migration.returncode == 0, migration.stderr
-        engine = create_engine(settings.database_url.set(database=name))
-        yield engine
-        engine.dispose()
-    finally:
-        with admin.connect() as connection:
-            connection.exec_driver_sql(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
-        admin.dispose()
-
-
-# --- Sources générées depuis les contrats ------------------------------------------
-def sample_value(kind: ColumnType, i: int) -> str:
-    return {
-        ColumnType.TEXT: f"texte {i}",
-        ColumnType.IDENTIFIER: f"ID-{i:03d}",
-        ColumnType.NUMBER: f"{i}.5",
-        ColumnType.DATE: f"2026-01-{i:02d}",
-        ColumnType.TIME: f"10:{i:02d}",
-        ColumnType.TIMESTAMP: f"2026-01-01 {i:02d}:00:00",
-        ColumnType.TIMESTAMPTZ: f"2026-01-01 {i:02d}:00:00+00",
-        ColumnType.BOOLEAN: str(i % 2),
-    }[kind]
-
-
-def sample_rows(contract: BronzeContract, overrides: dict[tuple[int, str], str] | None = None) -> list[list[str]]:
-    """ROWS lignes distinctes + une copie exacte de la première ; `overrides` : {(ligne, colonne): valeur}."""
-    rows = [[sample_value(c.type, i) for c in contract.columns] for i in range(1, ROWS + 1)]
-    for (i, name), value in (overrides or {}).items():
-        rows[i - 1][[c.name for c in contract.columns].index(name)] = value
-    return [*rows, list(rows[0])]
-
-
-def render(contracts: list[BronzeContract], overrides) -> str:
-    first = contracts[0]
-    if first.source.format is SourceFormat.CSV:
-        options = first.source.csv_options
-        buffer = io.StringIO()
-        writer = csv.writer(buffer, delimiter=options.field_delimiter, quotechar=options.quote_char, lineterminator="\n")
-        writer.writerow([c.source_name for c in first.columns])
-        writer.writerows(sample_rows(first, overrides.get(first.target.table)))
-        return buffer.getvalue()
-    statements = []
-    for contract in contracts:  # plusieurs contrats peuvent lire le même script SQL
-        columns = ", ".join(c.source_name for c in contract.columns)
-        values = ",\n".join(
-            "(" + ", ".join("'" + v.replace("'", "''") + "'" for v in row) + ")"
-            for row in sample_rows(contract, overrides.get(contract.target.table))
-        )
-        statements.append(f"INSERT INTO {contract.source.sql.table} ({columns}) VALUES\n{values};")
-    return "\n".join(statements) + "\n"
-
-
-def write_sources(project: Path, overrides=None, raw: dict[str, str] | None = None) -> None:
-    """Écrit les fichiers sources de tous les contrats ; `raw` : {chemin: contenu imposé}."""
-    by_path: dict[str, list[BronzeContract]] = defaultdict(list)
-    for contract, _ in BRONZE_TABLES.values():
-        by_path[contract.source.path].append(contract)
-    for path, contracts in by_path.items():
-        file = project / path
-        file.parent.mkdir(parents=True, exist_ok=True)
-        content = (raw or {}).get(path) or render(contracts, overrides or {})
-        file.write_text(content, encoding=contracts[0].source.encoding)
-
-
-@pytest.fixture(scope="module")
-def project(tmp_path_factory) -> Path:
-    project = tmp_path_factory.mktemp("projet")
-    shutil.copytree(PROJECT_ROOT / CONTRACTS_DIR, project / CONTRACTS_DIR)  # empreinte des contrats
-    write_sources(project)
-    return project
-
-
-def bronze(engine, project, only=()):
-    contract_files = {
-        contract.target.table: str(CONTRACTS_DIR / f"{contract.target.table}.yml")
-        for contract, _ in BRONZE_TABLES.values()
-    }
-    return run_bronze(engine, BRONZE_TABLES, contract_files, project, only=only)
-
-
-def count(engine, sql: str, **params) -> int:
-    with engine.connect() as connection:
-        return connection.execute(text(sql), params).scalar_one()
-
-
-def table_rows(engine, table: str) -> int:
-    return count(engine, f"SELECT count(*) FROM {table}")
 
 
 # --- Tests -----------------------------------------------------------------------------

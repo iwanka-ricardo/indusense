@@ -17,10 +17,17 @@ versions : [SemVer](https://semver.org/lang/fr/).
   définitifs, NOT NULL, colonnes de traçabilité `_run_id`, `_batch_id`,
   `_source_hash`, `_row_number`, `_quality_flags`), `silver.quarantine` et
   `meta.silver_runs`.
+- `silver/lineage.py` : version BRONZE lue par SILVER (dernier lot SUCCESS,
+  lignes lues par `_source_hash`, contrôle du nombre de lignes), lecture des
+  seules colonnes citées par les contrats (minimisation), lecture de toutes les
+  tables dans un même instantané, empreinte de la configuration SILVER,
+  enregistrement des exécutions dans `meta.silver_runs`.
 
 ### Modifié
 
 - Décisions 001 à 004 : questions ouvertes tranchées, statuts mis à jour.
+- Tests d'intégration : base temporaire et sources générées partagées dans
+  `tests/integration/conftest.py`.
 
 ## [0.1.0] - 2026-12-02 — BRONZE : ingestion des données brutes
 
