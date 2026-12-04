@@ -67,6 +67,16 @@ valeur personnelle affichée) a servi de base à la discussion :
 - Les seuils (48 h, 0,5 °C, 1 bar, 3 h) sont des paramètres de configuration,
   versionnés avec la règle : les modifier impose de recalculer SILVER.
 
+## Constats après implémentation
+
+- **Valeurs atypiques (règle 8)** : 2 330 heures de télémétrie signalées `OUTLIER`
+  (score robuste par machine, seuil 3,5), soit 1,7 %. Elles sont suivies d'un
+  incident sur la même machine dans les 24 h dans **74,8 %** des cas, contre
+  16,8 % pour l'ensemble des heures (température 81 %, pression 80 %, tension 73 %,
+  rotation 67 %). Le signalement sans suppression est confirmé : ces valeurs
+  sont le signal que GOLD exploitera. Les valeurs pile aux bornes observées
+  (80 °C, 1 900 tr/min) sont presque toutes signalées (24/24, 92/93).
+
 ## Points restant ouverts
 
 - **Seuil « critique » de gravité** (ex. gravité ≥ 4) : à fixer pour l'étiquette GOLD.

@@ -11,6 +11,7 @@ from indusense.silver.transformers import (  # noqa: F401
     encoder,
     merger,
     normalizer,
+    outlier_detector,
     renamer,
     type_converter,
     unit_converter,

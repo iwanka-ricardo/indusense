@@ -53,6 +53,11 @@ versions : [SemVer](https://semver.org/lang/fr/).
   `quality_rules.yml` (RANGE, ALLOWED_VALUES, FOREIGN_KEY, TIME_WINDOW, condition
   `when`), indicateur `CAST_ERROR` ; ordre de calcul des tables déduit des
   dépendances (dépendance circulaire refusée).
+- Valeurs atypiques (`OutlierDetector`, `outliers.yml`) : score robuste
+  `robust_zscore_mad_v1` par machine (indicateur `OUTLIER`), bornes physiques
+  (`OUT_OF_BOUNDS`), aucune suppression ni modification. Télémétrie réelle :
+  2 330 heures signalées, suivies d'un incident dans les 24 h dans 74,8 % des cas
+  (16,8 % en moyenne).
 
 ### Modifié
 
