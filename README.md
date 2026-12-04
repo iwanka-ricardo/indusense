@@ -55,7 +55,8 @@ docs/                   architecture, contrats, exploitation, décisions
 - Décisions : [001 idempotence et versions de fichiers](docs/decisions/001-idempotence-et-versions-de-fichiers.md),
   [002 dédoublonnage](docs/decisions/002-politique-de-dedoublonnage.md),
   [003 imputation](docs/decisions/003-strategie-d-imputation.md),
-  [004 pseudonymisation](docs/decisions/004-pseudonymisation-operateurs.md)
+  [004 pseudonymisation](docs/decisions/004-pseudonymisation-operateurs.md),
+  [005 règles métier SILVER](docs/decisions/005-regles-metier-silver.md)
 - [CHANGELOG](CHANGELOG.md)
 
 ## Données personnelles

@@ -1,6 +1,7 @@
 # 003 — Stratégie d'imputation
 
-- **Statut** : proposée — mesure faite en BRONZE ; stratégie SILVER à valider avec le métier
+- **Statut** : acceptée — mesure faite en BRONZE ; stratégie SILVER validée avec le
+  métier le 2026-12-04 ([005](005-regles-metier-silver.md), règles 6 et 7), à implémenter
 - **Date** : 2026-12-02
 - **Référence** : document d'architecture §4.7, §4.8, §5.4
 
@@ -31,8 +32,18 @@ typée NULL, pas d'erreur de conversion). Comptage dans les rapports ; déclarat
 **GOLD** : toute imputation apprise (KNN, itérative…) est ajustée sur le seul jeu
 d'entraînement, après séparation temporelle, pour éviter les fuites.
 
-## Questions à trancher avec le métier
+## Règle validée avec le métier (2026-12-04)
 
-- Les trous correspondent-ils à des arrêts machine ? (à croiser avec `maintenance`)
-- Quelle durée d'absence peut être comblée sans fausser un signal de dégradation ?
-- Une valeur absente est-elle en soi un signal (capteur défaillant) à garder en feature ?
+Le profilage montre que les valeurs manquantes arrivent **en séries** (~120 par
+capteur, de 2 à 15 h, jamais une heure isolée) : ce sont des pannes de capteur.
+Une maintenance arrête la machine.
+
+Elle précise le point 2 ci-dessus (méthode retenue) :
+
+1. **Interpolation temporelle par machine** des séries de **3 h au plus**
+   (méthode `linear_time_v1`, indicateur `was_imputed`).
+2. Séries plus longues : valeur laissée **NULL** + indicateur `sensor_gap`
+   (l'absence reste un signal utilisable en GOLD).
+3. **Jamais** d'interpolation à travers une maintenance (heures `in_maintenance`).
+4. L'imputation s'applique après la détection des valeurs aberrantes, pour ne pas
+   interpoler à partir d'une valeur anormale.

@@ -1,6 +1,7 @@
 # 002 — Politique de dédoublonnage
 
-- **Statut** : proposée — partie BRONZE implémentée ; règle SILVER à valider avec le métier
+- **Statut** : acceptée — partie BRONZE implémentée ; règle SILVER validée avec le
+  métier le 2026-12-04 ([005](005-regles-metier-silver.md), règle 4), à implémenter
 - **Date** : 2026-12-02
 - **Référence** : document d'architecture §3.4, §3.5, §4.6
 
@@ -31,12 +32,20 @@ Constat sur le jeu de référence (`ingestion_report.json`) :
 3. Toute ligne écartée est tracée : clé, `_row_hash`, lot BRONZE, règle, version
    de la règle, motif ; volumes avant / après dans le rapport de déduplication.
 
-## Questions à trancher avec le métier
+## Règle validée avec le métier (2026-12-04)
 
-- Que représentent deux mesures horaires pour la même machine et la même heure :
-  réémission, recalcul, deux capteurs, erreur d'horodatage (changement d'heure) ?
-- Si une seule doit être gardée : la première reçue, la dernière, ou une agrégation ?
-- Les heures en conflit coïncident-elles avec des maintenances ou incidents ?
+Le profilage montre des **réémissions** : les 1 340 groupes sont toujours des
+lignes consécutives (≤ 3 lignes), avec des écarts inférieurs à 0,07 °C, 0,09 bar
+et 0,1 tr/min et des pièces identiques ; aucun lien avec les changements d'heure
+(grille horaire complète, sans trou).
+
+Elle remplace le point 2 ci-dessus (quarantaine systématique) :
+
+1. **Première ligne conservée** (plus petit `_row_number`, traçable à une seule
+   ligne BRONZE) + indicateur `had_duplicates`.
+2. **Quarantaine** du groupe si l'écart dépasse **0,5 °C** ou **1 bar** (ou si
+   `pieces_produced` diffère).
+3. Doublons exacts : aucun dans le jeu actuel ; le point 1 reste valable.
 
 ## Conséquences
 

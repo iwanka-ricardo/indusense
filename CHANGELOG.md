@@ -3,6 +3,18 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ;
 versions : [SemVer](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Ajouté
+
+- Décision 005 : règles métier SILVER validées avec le métier (fuseau UTC,
+  dédoublonnage, imputation, lien maintenance ↔ incident, pseudonymisation du
+  badge et suppression du nom, gravité 1-5, capacités nominales).
+
+### Modifié
+
+- Décisions 001 à 004 : questions ouvertes tranchées, statuts mis à jour.
+
 ## [0.1.0] - 2026-12-02 — BRONZE : ingestion des données brutes
 
 ### Ajouté
