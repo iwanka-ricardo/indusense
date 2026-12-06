@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     project_dir: Path = Path(".")
     # Contrats BRONZE : décrivent les sources ET génèrent les tables bronze.*
     contracts_dir: Path = Path("config/bronze")
+    # Contrats SILVER : décrivent les tables silver.* et les règles de transformation
+    silver_contracts_dir: Path = Path("config/silver")
     # Rapports produits par le pipeline (rapport d'ingestion, dictionnaire de données…)
     artifacts_dir: Path = Path("artifacts")
 
