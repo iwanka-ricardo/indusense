@@ -27,3 +27,6 @@ data/*
 .vscode/
 # Rapports générés par `make bronze` : régénérables, historique dans meta.ingestion_batches
 artifacts/ingestion/*.json
+# Rapports générés par `make silver` : historique dans meta.silver_runs
+artifacts/silver/*.json
+artifacts/silver/*.md

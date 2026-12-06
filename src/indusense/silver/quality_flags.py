@@ -54,5 +54,13 @@ class QualityFlags:
             counter.update({code for codes in columns.values() for code in codes})
         return dict(sorted(counter.items()))
 
+    def counts_by_column(self) -> dict[str, dict[str, int]]:
+        """Nombre de lignes par colonne (ou `_row`) et par code (rapport SILVER)."""
+        counts: dict[str, Counter[str]] = {}
+        for columns in self._flags.values():
+            for column, codes in columns.items():
+                counts.setdefault(column, Counter()).update(codes)
+        return {column: dict(sorted(c.items())) for column, c in sorted(counts.items())}
+
     def __len__(self) -> int:
         return len(self._flags)

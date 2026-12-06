@@ -5,6 +5,7 @@ générées avec des valeurs valides pour SILVER (`silver_overrides`) ; la derni
 ligne de chaque source est la copie exacte de la première.
 """
 
+import json
 from unittest import mock
 
 import pytest
@@ -15,6 +16,7 @@ from indusense.db.models.meta import BatchStatus
 from indusense.db.models.silver import SILVER_CONFIG, SILVER_TABLES
 from indusense.silver import pipeline
 from indusense.silver.pipeline import run_silver
+from indusense.silver.reports import write_reports
 
 from .conftest import PROJECT_ROOT, ROWS, bronze, count, silver_overrides, write_sources
 
@@ -64,6 +66,18 @@ def test_publication_puis_rejeu_identique(engine, project):
     assert run.status == "SUCCESS" and run.rows_written == sum(rows.values())
     assert set(run.sources) == set(SILVER_TABLES)
     assert run.details["tables"]["telemetry"]["content_hash"] == second.tables["telemetry"].content_hash
+
+
+def test_rapport_conforme_aux_tables(engine, project, tmp_path):
+    bronze(engine, project)
+    result = silver(engine)
+    contracts = {name: contract for name, (contract, _) in BRONZE_TABLES.items()}
+    report_path, summary_path = write_reports(result, SILVER_CONFIG, contracts, tmp_path)
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["run"]["run_id"] == str(result.run_id) and report["run"]["status"] == "SUCCESS"
+    assert {n: t["rows"]["published"] for n, t in report["tables"].items()} == silver_rows(engine)
+    assert report["tables"]["machine"]["quarantined"] == {"primary_key_duplicate": 2}
+    assert "| silver.telemetry |" in summary_path.read_text(encoding="utf-8")
 
 
 def test_echec_sans_effet_sur_les_tables(engine, project):

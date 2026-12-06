@@ -33,8 +33,9 @@ from indusense.contracts.silver import SilverConfig, SilverTableContract, Transf
 from indusense.db.models.meta import BatchStatus
 from indusense.silver.lineage import SourceVersion, config_fingerprint, finish_run, read_sources, start_run
 from indusense.silver.publisher import PublishedTable, publish, to_json
+from indusense.silver.quality_flags import ROW
 from indusense.silver.transformers.anonymizer import KEY_PARAM, Anonymizer
-from indusense.silver.transformers.base import ColumnTransformer, SilverFrame, TransformContext, Transformer
+from indusense.silver.transformers.base import LINEAGE, ColumnTransformer, SilverFrame, TransformContext, Transformer
 from indusense.silver.transformers.deduplicator import Deduplicator
 from indusense.silver.transformers.imputer import Imputer
 from indusense.silver.transformers.outlier_detector import OutlierDetector
@@ -85,13 +86,14 @@ class TableResult:
     rows_written: int
     quarantined: dict[str, int]  # {règle: lignes}
     flags: dict[str, int]  # {code: lignes}
+    columns: dict[str, dict[str, Any]] = field(default_factory=dict)  # {colonne: {missing, flags}}
     content_hash: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "rows_read": self.rows_read, "rows_written": self.rows_written,
             "rows_quarantined": sum(self.quarantined.values()), "quarantined": self.quarantined,
-            "flags": self.flags, "content_hash": self.content_hash,
+            "flags": self.flags, "columns": self.columns, "content_hash": self.content_hash,
         }
 
 
@@ -204,8 +206,15 @@ def _table_result(
     name: str, source: tuple[SourceVersion, pd.DataFrame], frame: SilverFrame, published: PublishedTable
 ) -> TableResult:
     version, rows = source
+    by_column = frame.flags.counts_by_column()
+    contract_columns = [c for c in frame.data.columns if c not in LINEAGE]
+    columns = {
+        c: {"missing": int(frame.data[c].isna().sum()), "flags": by_column.get(c, {})} for c in contract_columns
+    }
+    if ROW in by_column:
+        columns[ROW] = {"missing": None, "flags": by_column[ROW]}
     return TableResult(
         table=published.table, source=version, rows_read=len(rows), rows_written=published.rows,
         quarantined=dict(sorted(Counter(q.rule for q in frame.quarantined).items())),
-        flags=frame.flags.counts(), content_hash=published.content_hash,
+        flags=frame.flags.counts(), columns=columns, content_hash=published.content_hash,
     )

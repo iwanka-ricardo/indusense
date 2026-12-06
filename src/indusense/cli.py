@@ -56,6 +56,7 @@ def _silver(args: argparse.Namespace) -> int:
     from indusense.db.models.silver import SILVER_CONFIG, SILVER_TABLES
     from indusense.settings import get_settings
     from indusense.silver.pipeline import run_silver
+    from indusense.silver.reports import write_reports
     from indusense.silver.transformers.anonymizer import MissingKeyError, pseudonymization_key
 
     settings = get_settings()
@@ -72,11 +73,16 @@ def _silver(args: argparse.Namespace) -> int:
     print(f"\nExécution SILVER {result.run_id} : {result.status}")
     if result.error:
         print(f"    -> {result.error}")
-        return 1
-    print(f"{'table':<26} {'lues':>8} {'publiées':>9} {'quarant.':>9}  empreinte")
-    for t in result.tables.values():
-        print(f"{t.table:<26} {t.rows_read:>8} {t.rows_written:>9} {sum(t.quarantined.values()):>9}  {t.content_hash[:12]}")
-    return 0
+    else:
+        print(f"{'table':<26} {'lues':>8} {'publiées':>9} {'quarant.':>9}  empreinte")
+        for t in result.tables.values():
+            print(f"{t.table:<26} {t.rows_read:>8} {t.rows_written:>9} {sum(t.quarantined.values()):>9}  "
+                  f"{t.content_hash[:12]}")
+
+    bronze = {name: contract for name, (contract, _) in BRONZE_TABLES.items()}
+    for path in write_reports(result, SILVER_CONFIG, bronze, settings.project_dir / settings.artifacts_dir / "silver"):
+        print(f"Rapport écrit : {os.path.relpath(path, settings.project_dir)}")
+    return 0 if result.ok else 1
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -75,6 +75,13 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Validation : clé primaire présente plusieurs fois (table sans règle de
   dédoublonnage) -> tout le groupe en quarantaine (`primary_key_duplicate`) au lieu
   d'un échec de la publication.
+- Rapport SILVER (`silver/reports.py`), écrit après chaque exécution (réussie ou
+  non) dans `artifacts/silver/` : `silver_report.json` (exécution et versions ;
+  par table : version BRONZE lue, volumes, quarantaine par règle, indicateurs,
+  empreinte ; par colonne : contrat, valeurs manquantes, indicateurs ;
+  statistiques des règles ; devenir des colonnes personnelles) et
+  `silver_report.md` (synthèse lisible). Comptages seulement : aucune valeur de
+  ligne ni motif de quarantaine.
 
 ### Corrigé
 
