@@ -5,6 +5,8 @@ versions : [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06 — SILVER : données nettoyées, tracées et pseudonymisées
+
 ### Ajouté
 
 - Décision 005 : règles métier SILVER validées avec le métier (fuseau UTC,
@@ -48,7 +50,8 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Dérivations DERIVE (`silver/transformers/deriver.py`) : `in_maintenance`
   (heure chevauchant une intervention), `incident_link_consistent` (lien saisi :
   même machine, incident antérieur) et `inferred_incident_id` (dernier incident
-  de la même machine dans les 48 h, interventions réactives).
+  de la même machine dans les 48 h, interventions réactives) ; une table
+  d'incidents vide ne fait pas échouer le calcul.
 - Validation (`silver/validator.py`) : NOT NULL du contrat, règles de
   `quality_rules.yml` (RANGE, ALLOWED_VALUES, FOREIGN_KEY, TIME_WINDOW, condition
   `when`), indicateur `CAST_ERROR` ; ordre de calcul des tables déduit des
@@ -88,18 +91,28 @@ versions : [SemVer](https://semver.org/lang/fr/).
   (sentinelles présentes en BRONZE) n'apparaissent ni dans `silver.*`, ni dans la
   quarantaine, ni dans `meta.silver_runs`, ni dans les rapports ; le badge est
   remplacé par son HMAC. Vérifié par mutation (badge recopié en clair : échec).
-
-### Corrigé
-
-- `incident_link_check_v1` : une table d'incidents vide (fichier vide ou
-  entièrement écarté) faisait échouer le calcul de la maintenance.
+- **Tests** : 392 au total (unitaires sans base ; intégration sur base
+  temporaire : BRONZE ×2, version lue par SILVER, publication, rejeu identique,
+  échec sans effet, absence de données personnelles).
+- **Documentation** : architecture SILVER, runbook SILVER (exécution, lecture
+  des résultats, diagnostic, exécution interrompue), contrats SILVER v1.
 
 ### Modifié
 
-- Décisions 001 à 004 : questions ouvertes tranchées, statuts mis à jour.
+- Décisions 001 à 004 : questions ouvertes tranchées, statuts mis à jour ;
+  décision 005 : ordre d'application implémenté (pseudonymisation avant le
+  dédoublonnage) et constats sur le jeu de référence.
 - Tests d'intégration : base temporaire et sources générées partagées dans
   `tests/integration/conftest.py`, avec un jeu de valeurs valides pour SILVER
   (`silver_overrides`).
+
+### Points ouverts (à valider avec le métier, décision 005)
+
+- Seuil d'imputation : 3 h ne comble aucune valeur (séries de 4 à 15 h).
+- Production pendant les maintenances : 400 heures sur 402.
+- Lien maintenance ↔ incident saisi incohérent 24 fois sur 25 ; délai maximal ?
+- Seuil « critique » de gravité (étiquette GOLD), plages physiques des capteurs,
+  badges partagés.
 
 ## [0.1.0] - 2026-12-02 — BRONZE : ingestion des données brutes
 
@@ -138,4 +151,6 @@ versions : [SemVer](https://semver.org/lang/fr/).
   `(machine_id, timestamp)`, aucun doublon exact.
 - `releves_incidents` : 1 245 lignes ; 5 badges associés à 2 noms.
 
+[Unreleased]: https://github.com/iwanka-ricardo/indusense/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/iwanka-ricardo/indusense/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/iwanka-ricardo/indusense/releases/tag/v0.1.0

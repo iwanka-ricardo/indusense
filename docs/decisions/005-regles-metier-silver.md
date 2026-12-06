@@ -1,6 +1,7 @@
 # 005 — Règles métier SILVER
 
-- **Statut** : acceptée (validée avec le métier), à implémenter (SILVER v0.2.0)
+- **Statut** : acceptée (validée avec le métier), implémentée (SILVER v0.2.0) ;
+  points ouverts en fin de document
 - **Date** : 2026-12-04
 - **Référence** : document d'architecture §4 ; décisions [001](001-idempotence-et-versions-de-fichiers.md),
   [002](002-politique-de-dedoublonnage.md), [003](003-strategie-d-imputation.md),
@@ -48,26 +49,35 @@ valeur personnelle affichée) a servi de base à la discussion :
 
 ## Principes communs
 
-- **Signaler plutôt que supprimer** : seules les lignes en quarantaine (règle 4)
-  sortent des tables SILVER, et elles restent consultables dans `silver.quarantine`
-  avec la règle, sa version et le motif.
+- **Signaler plutôt que supprimer** : seules les lignes en quarantaine sortent des
+  tables SILVER (doublons de la règle 4, et lignes inutilisables : valeur non
+  convertible, clé absente ou en double, clé étrangère inconnue), et elles restent
+  consultables dans `silver.quarantine` avec la règle, sa version et le motif.
 - **Traçabilité** : chaque ligne SILVER garde `_batch_id`, `_source_hash` et
   `_row_number` de la ligne BRONZE d'origine.
-- **Ordre d'application** : renommage et types → fusion date + heure (règle 1) →
-  dédoublonnage (4) → pseudonymisation (9) → encodages → validation et indicateurs
-  (3, 5, 6, 8) → imputation (7, après la détection des valeurs aberrantes) → publication.
+- **Ordre d'application** (implémenté, `silver/pipeline.py`) : renommage et unités
+  → UTC et fusion date + heure (1) → pseudonymisation (9) → encodages et
+  normalisation → dérivations (3, 6) → types définitifs → dédoublonnage (4) →
+  validation et indicateurs (6, 10) → valeurs aberrantes (8) → imputation (7)
+  → publication. La pseudonymisation est faite avant le dédoublonnage (prévu après
+  dans la version initiale) : les étapes suivantes, dont la quarantaine, ne voient
+  jamais le badge en clair ; le résultat du dédoublonnage n'en dépend pas.
 
 ## Conséquences
 
 - Les questions correspondantes des contrats BRONZE (`open_questions`) sont tranchées.
   Les contrats ne sont pas modifiés pour autant : leur contenu (et donc leur
   empreinte) reste celui du chargement BRONZE v0.1.0.
-- Les règles 3, 4, 6 et 7 produisent des colonnes d'indicateurs dans les tables
-  SILVER ; leur description figurera dans le contrat SILVER v1 (`config/silver/`).
+- Les règles 3, 4, 6 et 7 produisent des colonnes et des indicateurs dans les tables
+  SILVER, décrits dans le contrat SILVER v1 (`config/silver/`).
 - Les seuils (48 h, 0,5 °C, 1 bar, 3 h) sont des paramètres de configuration,
   versionnés avec la règle : les modifier impose de recalculer SILVER.
 
 ## Constats après implémentation
+
+- **Résultat sur le jeu de référence** : 137 001 lignes BRONZE lues, 135 655
+  publiées, 1 346 en quarantaine (doublons de télémétrie uniquement, 0 conflit) ;
+  deux exécutions successives donnent un contenu identique (même empreinte).
 
 - **Valeurs atypiques (règle 8)** : 2 330 heures de télémétrie signalées `OUTLIER`
   (score robuste par machine, seuil 3,5), soit 1,7 %. Elles sont suivies d'un

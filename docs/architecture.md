@@ -1,8 +1,10 @@
-# Architecture — couche BRONZE
+# Architecture — couches BRONZE et SILVER
 
-Référence : *INDUSENSE — Architecture et stratégie du pipeline de données* (§3, §6).
+Référence : *INDUSENSE — Architecture et stratégie du pipeline de données* (§3, §4, §6).
 Ce document décrit ce qui est **implémenté** ; les choix structurants sont justifiés
-dans les [décisions](decisions/).
+dans les [décisions](decisions/). Partie SILVER : [plus bas](#couche-silver).
+
+# Couche BRONZE
 
 ## Principes
 
@@ -163,5 +165,110 @@ n'est publiée (ni min/max, ni exemple).
 | Code | `code_version` du lot : version du paquet + commit Git (`-dirty` si non commité) |
 | Contrat | `contract_version` (sémantique) + `contract_hash` (SHA-256 du fichier) |
 | Hash de ligne | `serialization_scheme` (`json-array-utf8-v1`) |
-| Schéma | migrations Alembic (0001 schémas, 0002 tables, 0003 droits, 0004 correction `_cast_errors`), table `meta.alembic_version` |
+| Schéma | migrations Alembic (0001 schémas, 0002 tables, 0003 droits, 0004 correction `_cast_errors`, 0005 tables SILVER), table `meta.alembic_version` |
 | Exécution | `run_id`, `batch_id` |
+
+# Couche SILVER
+
+## Principes
+
+SILVER transforme et justifie : chaque transformation est déclarée dans un contrat
+(`config/silver/*.yml`), appliquée par une méthode versionnée et tracée.
+
+- **Recalcul complet** : une exécution relit la dernière version BRONZE de chaque
+  source et recalcule toutes les tables ([001](decisions/001-idempotence-et-versions-de-fichiers.md),
+  [005](decisions/005-regles-metier-silver.md) règle 12).
+- **Signaler plutôt que supprimer** : une ligne douteuse est conservée avec un
+  indicateur (`_quality_flags`) ; seule une ligne inutilisable part en quarantaine,
+  avec la règle et le motif.
+- **Tout ou rien** : une erreur laisse les tables `silver.*` inchangées.
+- **Idempotence** : mêmes versions BRONZE, même configuration et même code donnent
+  le même contenu (empreinte SHA-256 enregistrée).
+- **Minimisation** : seules les colonnes BRONZE citées par les contrats sont lues ;
+  le nom de l'opérateur n'est jamais lu, le badge est pseudonymisé.
+- **Généricité** : le code ne connaît aucune table ; tout vient des contrats.
+
+## Parcours d'une exécution
+
+```text
+make silver  (python -m indusense.cli silver)
+   │  anonymizer.pseudonymization_key  clé PSEUDONYMIZATION_KEY absente : arrêt immédiat
+   │  lineage.start_run                meta.silver_runs : RUNNING (empreinte de config/silver/*.yml)
+   │  lineage.read_sources             dernier lot SUCCESS de chaque source, lignes lues par
+   │                                   _source_hash, un même instantané (REPEATABLE READ)
+   ▼
+pour chaque table, dans l'ordre des dépendances (machine, releves_incidents, maintenance, telemetry) :
+   renommage → unités → STD (UTC) → MERGE (date + heure) → ANO (HMAC, colonnes personnelles retirées)
+   → ENC → NORM → DERIVE (in_maintenance, liens incident) → types définitifs
+   → dédoublonnage → validation → valeurs aberrantes → imputation
+   ▼
+publisher.publish     une transaction, sous verrou : DELETE + INSERT de chaque silver.<table>,
+                      lignes écartées ajoutées à silver.quarantine
+lineage.finish_run    SUCCESS (volumes, versions BRONZE lues, statistiques, empreintes) ou FAILED
+reports.write_reports artifacts/silver/silver_report.json, silver_report.md
+```
+
+Orchestration : `silver/pipeline.py` (`transform` sans base de données, `run_silver`).
+
+## Composants
+
+| Module | Responsabilité |
+|---|---|
+| `contracts/silver.py` | Modèle du contrat v1, cohérence entre documents et avec BRONZE, ordre des tables |
+| `silver/schema_builder.py` | Tables `silver.*` construites depuis les contrats |
+| `silver/lineage.py` | Version BRONZE lue, lecture minimale, empreinte de configuration, `meta.silver_runs` |
+| `silver/transformers/base.py`, `registry.py` | `SilverFrame` (BRONZE en lecture seule, colonnes SILVER, indicateurs, quarantaine), méthodes de colonne versionnées |
+| `silver/transformers/*.py` | renommage, unités, types, UTC, fusion, pseudonymisation, encodages, normalisation, dérivations, dédoublonnage, valeurs aberrantes, imputation |
+| `silver/validator.py` | NOT NULL, unicité de la clé primaire, règles de `quality_rules.yml`, `CAST_ERROR` |
+| `silver/publisher.py` | Publication transactionnelle, quarantaine, empreinte du contenu |
+| `silver/pipeline.py`, `reports.py` | Orchestration, rapport |
+
+Ajouter une méthode de colonne = une fonction décorée `@column_method("nom_v1", CODE)`,
+citée par un contrat.
+
+## Tables SILVER
+
+Générées depuis les contrats (migration 0005) : types définitifs, `NOT NULL` et clé
+primaire appliqués. Colonnes techniques : `_run_id` (FK `meta.silver_runs`),
+`_batch_id`, `_source_hash`, `_row_number` (ligne BRONZE d'origine), `_quality_flags`
+(JSONB, NULL si aucun indicateur). Aucune clé étrangère entre tables SILVER :
+l'intégrité est contrôlée par les règles de qualité. Détail des colonnes, indicateurs
+et règles : [data_contracts.md](data_contracts.md#silver-format-v1).
+
+| Table | Rôle |
+|---|---|
+| `silver.machine`, `silver.releves_incidents`, `silver.maintenance`, `silver.telemetry` | tables métier, contenu de la dernière exécution réussie |
+| `silver.quarantine` | lignes écartées : exécution, règle, document et version, motif, ligne BRONZE, valeurs (pseudonymisées) ; historique de toutes les exécutions |
+| `meta.silver_runs` | une ligne par exécution : statut, code, empreinte et versions de la configuration, versions BRONZE lues, volumes, statistiques par règle (`details`) |
+
+## Quarantaine et indicateurs
+
+| Étape | Ligne écartée (quarantaine) | Ligne signalée (indicateur) |
+|---|---|---|
+| types, UTC, fusion | valeur non convertible, heure locale ambiguë ou inexistante | — |
+| dédoublonnage | doublons de la ligne conservée (`duplicate_removed`), groupe hors tolérance (`duplicate_conflict`) | `DUPLICATE_KEY` |
+| validation | NOT NULL, clé primaire en double, règle `QUARANTINE` (clé étrangère, valeur autorisée, plage) | règle `FLAG`, `CAST_ERROR` |
+| valeurs aberrantes | jamais | `OUTLIER`, `OUT_OF_BOUNDS` |
+| imputation | jamais | `IMPUTED`, `SENSOR_GAP` |
+
+## Publication et reproductibilité
+
+| Élément | Où |
+|---|---|
+| Version BRONZE lue | `meta.silver_runs.sources` : lot, `_source_hash`, lignes, par table |
+| Configuration | `config_hash` (SHA-256 de `config/silver/*.yml`) et `config_versions` |
+| Code | `code_version` (paquet + commit Git, `-dirty` si non commité) |
+| Méthodes | nom versionné (`to_utc_v1`, `hmac_sha256_v1`…) dans les contrats |
+| Résultat | `details.tables.<table>.content_hash` : identique d'une exécution à l'autre si rien ne change |
+
+Deux exécutions ne publient jamais en même temps (`pg_advisory_xact_lock`) ; un
+lecteur voit l'état précédent jusqu'à la validation de la transaction.
+
+## Sécurité
+
+- Clé de pseudonymisation dans `.env` (jamais versionnée) ; la changer change tous
+  les pseudonymes ([004](decisions/004-pseudonymisation-operateurs.md)).
+- Les colonnes BRONZE personnelles sont retirées du frame de travail juste après la
+  pseudonymisation : quarantaine, statistiques et rapports n'y ont pas accès.
+- Le rapport ne contient que des comptages ; les motifs de quarantaine (qui citent
+  des valeurs, pseudonymisées) restent en base.

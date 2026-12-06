@@ -1,6 +1,6 @@
 # 001 — Idempotence et versions de fichiers
 
-- **Statut** : acceptée, implémentée (BRONZE v0.1.0)
+- **Statut** : acceptée, implémentée (BRONZE v0.1.0 ; version lue et publication SILVER v0.2.0)
 - **Date** : 2026-12-02
 - **Référence** : document d'architecture §1.1, §3.4, §3.5
 

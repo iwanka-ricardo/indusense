@@ -1,7 +1,8 @@
 # 003 — Stratégie d'imputation
 
 - **Statut** : acceptée — mesure faite en BRONZE ; stratégie SILVER validée avec le
-  métier le 2026-12-04 ([005](005-regles-metier-silver.md), règles 6 et 7), à implémenter
+  métier le 2026-12-04 ([005](005-regles-metier-silver.md), règles 6 et 7), implémentée
+  en v0.2.0 ; **seuil à revoir** (voir le constat en fin de document)
 - **Date** : 2026-12-02
 - **Référence** : document d'architecture §4.7, §4.8, §5.4
 
@@ -18,8 +19,9 @@ capteur, machine arrêtée, mesure non collectée.
 typée NULL, pas d'erreur de conversion). Comptage dans les rapports ; déclaration
 `IMP` dans `telemetry.yml` sans méthode retenue.
 
-**SILVER** (proposé) :
-1. Point de départ : **NULL conservé** + indicateur `was_missing` sur chaque mesure.
+**SILVER** (proposition initiale, précisée par la règle validée ci-dessous) :
+1. Point de départ : **NULL conservé** + indicateur sur chaque mesure absente
+   (devenu `SENSOR_GAP`).
 2. Méthodes à comparer, dans cet ordre, sur des critères mesurables :
    médiane par machine (et régime si connu) ; propagation de la dernière valeur
    (`ffill`) pour les absences courtes ; interpolation temporelle si justifiée.

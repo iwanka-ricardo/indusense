@@ -197,9 +197,11 @@ Une ligne conservée malgré un problème porte un indicateur dans la colonne te
 
 Une ligne écartée est déplacée dans `silver.quarantine` avec la règle et le motif :
 `type_conversion`, méthode de colonne (`to_utc_v1`, `merge_local_datetime_v1`),
-`duplicate_removed`, `duplicate_conflict`, `not_null`, ou identifiant d'une règle
-`QUARANTINE`. Ordre de validation : NOT NULL, puis règles dans l'ordre du fichier ;
-une ligne n'est écartée qu'une fois.
+`duplicate_removed`, `duplicate_conflict`, `not_null`, `primary_key_duplicate`
+(clé encore présente plusieurs fois dans une table sans règle de dédoublonnage :
+tout le groupe), ou identifiant d'une règle `QUARANTINE`. Ordre de validation :
+NOT NULL, unicité de la clé primaire, puis règles dans l'ordre du fichier ; une
+ligne n'est écartée qu'une fois.
 
 ### Ordre de calcul des tables
 
@@ -210,5 +212,7 @@ Une table est calculée après celles qu'elle lit (clés étrangères, paramètr
 ### Modifier un contrat SILVER
 
 Toute modification d'un paramètre (seuil, méthode, correspondance) change le
-résultat : nouvelle version du document, puis recalcul complet de SILVER. Une
+résultat : nouvelle version du document, puis recalcul complet de SILVER
+(`make silver`). L'empreinte de configuration (`config_hash`) enregistrée par
+chaque exécution change dès qu'un octet d'un document change. Une
 nouvelle logique de méthode impose un nouveau suffixe (`_v2`).

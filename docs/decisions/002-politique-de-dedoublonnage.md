@@ -1,7 +1,7 @@
 # 002 — Politique de dédoublonnage
 
-- **Statut** : acceptée — partie BRONZE implémentée ; règle SILVER validée avec le
-  métier le 2026-12-04 ([005](005-regles-metier-silver.md), règle 4), à implémenter
+- **Statut** : acceptée — implémentée (BRONZE v0.1.0 ; règle SILVER validée avec le
+  métier le 2026-12-04, [005](005-regles-metier-silver.md) règle 4, implémentée en v0.2.0)
 - **Date** : 2026-12-02
 - **Référence** : document d'architecture §3.4, §3.5, §4.6
 
@@ -23,7 +23,7 @@ Constat sur le jeu de référence (`ingestion_report.json`) :
   avec exemples de numéros de ligne, dans le rapport d'ingestion ;
 - déclaration `DEL` dans `telemetry.yml`, sans méthode (`method: null`).
 
-**SILVER décide** (proposé, à valider) :
+**SILVER décide** (proposition initiale, remplacée par la règle validée ci-dessous) :
 1. Doublons exacts *au sein d'une version* : conservés par défaut ; suppression
    d'une occurrence uniquement si le métier confirme qu'il s'agit de copies techniques.
 2. Conflits de clé (`telemetry`, 1 340 heures) : **quarantaine** des groupes en
