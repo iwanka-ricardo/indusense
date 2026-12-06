@@ -113,6 +113,31 @@ def write_sources(project: Path, overrides=None, raw: dict[str, str] | None = No
         file.write_text(content, encoding=contracts[0].source.encoding)
 
 
+# Valeurs acceptées par SILVER (types définitifs, valeurs autorisées) : {table: {colonne: f(ligne)}}.
+# Les autres colonnes gardent la valeur générique de sample_value (identifiants ID-00i
+# communs à toutes les tables : les clés étrangères sont respectées).
+SILVER_VALUES = {
+    "machine": {
+        "max_daily_capacity": lambda i: str(100 * i), "max_hourly_capacity_pieces": lambda i: str(10 * i),
+        "criticality": lambda i: ("LOW", "MEDIUM", "HIGH")[i % 3],
+    },
+    "maintenance": {
+        "maintenance_id": str, "maintenance_type": lambda i: ("reactive", "proactive")[i % 2],
+        "duration_hours": lambda i: "1.5",
+    },
+    "releves_incidents": {"severity": lambda i: str(1 + i % 5), "shift": lambda i: "matin"},
+    "telemetry": {"pieces_produced": lambda i: str(5 * i)},
+}
+
+
+def silver_overrides() -> dict[str, dict[tuple[int, str], str]]:
+    """Overrides de write_sources donnant des lignes valides pour SILVER."""
+    return {
+        table: {(i, column): value(i) for i in range(1, ROWS + 1) for column, value in columns.items()}
+        for table, columns in SILVER_VALUES.items()
+    }
+
+
 @pytest.fixture(scope="module")
 def project(tmp_path_factory) -> Path:
     project = tmp_path_factory.mktemp("projet")

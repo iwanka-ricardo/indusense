@@ -4,7 +4,11 @@ Ordre des contrôles (une ligne n'est mise en quarantaine qu'une fois, par le
 premier contrôle qui l'écarte) :
 
 1. **NOT NULL** du contrat (`nullable: false`) : quarantaine (`not_null`) ;
-2. **règles de `quality_rules.yml`** de la table, dans l'ordre du fichier :
+2. **clé primaire unique** : une clé encore présente plusieurs fois (table sans
+   règle de dédoublonnage) met **tout le groupe** en quarantaine
+   (`primary_key_duplicate`) : aucune règle ne dit quelle ligne garder, aucune
+   n'est choisie, et la publication ne peut pas échouer sur la clé primaire ;
+3. **règles de `quality_rules.yml`** de la table, dans l'ordre du fichier :
    - RANGE : valeur hors de [min, max] (bornes incluses) ;
    - ALLOWED_VALUES : valeur hors de la liste ;
    - FOREIGN_KEY : clé absente de la table référencée (état final de celle-ci) ;
@@ -13,7 +17,7 @@ premier contrôle qui l'écarte) :
    `when` limite le contrôle aux lignes où des colonnes valent des valeurs données ;
    une valeur absente n'est jamais une violation (NOT NULL s'en charge) ;
    action FLAG : indicateur = identifiant de la règle ; QUARANTINE : ligne retirée ;
-3. **erreurs de conversion BRONZE** : une valeur que BRONZE n'a pas pu convertir
+4. **erreurs de conversion BRONZE** : une valeur que BRONZE n'a pas pu convertir
    est arrivée NULL ; la colonne SILVER qui en dérive reçoit l'indicateur `CAST_ERROR`.
 
 Le motif de quarantaine cite la valeur fautive (jamais une donnée personnelle :
@@ -31,6 +35,7 @@ from indusense.silver.quality_flags import ROW
 from indusense.silver.transformers.base import SilverFrame, TransformContext, Transformer
 
 NOT_NULL = "not_null"
+PRIMARY_KEY = "primary_key_duplicate"
 CAST_ERROR = "CAST_ERROR"
 
 
@@ -103,6 +108,12 @@ class Validator(Transformer):
         if missing.any().any():
             reason = missing.apply(lambda row: "colonnes obligatoires absentes : " + ", ".join(row.index[row]), axis=1)
             stats[NOT_NULL] = frame.quarantine(missing.any(axis=1), NOT_NULL, context.document, reason)
+
+        key = context.contract.target.primary_key
+        duplicated = frame.data.duplicated(key, keep=False)
+        if duplicated.any():
+            reason = "clé présente plusieurs fois : " + _values(frame.data, key)
+            stats[PRIMARY_KEY] = frame.quarantine(duplicated, PRIMARY_KEY, context.document, reason)
 
         for rule in quality.rules:
             if rule.table != frame.table:

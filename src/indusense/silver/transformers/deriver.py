@@ -60,8 +60,10 @@ def incident_link_check_v1(frame: SilverFrame, column: SilverColumn, context: Tr
     incidents = _incidents(context, table).set_index("incident_id")
     linked = frame.source[column.sources[0]].astype("string").str.strip()
     found = linked.isin(incidents.index)
-    machine = linked.map(incidents["machine_code"], na_action="ignore")
-    at = linked.map(incidents["incident_at"], na_action="ignore")
+    # reindex plutôt que Series.map : map échoue sur une table d'incidents vide
+    matched = incidents.reindex(pd.Index(linked))
+    machine = pd.Series(matched["machine_code"].array, index=frame.data.index)
+    at = pd.Series(matched["incident_at"].array, index=frame.data.index)
     consistent = (
         found
         & (machine.astype("string") == frame.data["machine_code"].astype("string")).fillna(False)

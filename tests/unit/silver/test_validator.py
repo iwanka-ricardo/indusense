@@ -8,7 +8,7 @@ import pytest
 
 from indusense.contracts.silver import QualityRule
 from indusense.silver.quality_flags import ROW
-from indusense.silver.validator import CAST_ERROR, NOT_NULL, Validator, violations
+from indusense.silver.validator import CAST_ERROR, NOT_NULL, PRIMARY_KEY, Validator, violations
 
 from .conftest import context, frame
 
@@ -53,6 +53,13 @@ def test_ligne_valide_inchangee():
     f, stats = build("releves_incidents", {"machine": MACHINE}, **incidents())
     assert len(f.data) == 2 and not f.quarantined and len(f.flags) == 0
     assert stats["incident_severity_range"] == 0
+
+
+def test_cle_primaire_en_double_groupe_en_quarantaine():
+    f, stats = build("releves_incidents", {"machine": MACHINE}, **incidents(incident_id=["INC-1", "INC-1"]))
+    assert f.data.empty and stats[PRIMARY_KEY] == 2
+    assert {r.rule for r in f.quarantined} == {PRIMARY_KEY}
+    assert f.quarantined[0].reason == "clé présente plusieurs fois : incident_id=INC-1"
 
 
 def test_not_null_en_premier():

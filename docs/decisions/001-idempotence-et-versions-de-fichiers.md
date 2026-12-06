@@ -47,6 +47,12 @@ peuvent aussi renvoyer un fichier corrigé ou complété.
   (la règle « dernier lot ayant `rows_inserted > 0` », envisagée au départ, aurait
   gardé la version intermédiaire). Contrôle : nombre de lignes lues = `rows_read`
   du lot. Les autres versions restent consultables en BRONZE.
+- **Publication SILVER idempotente** (`silver/publisher.py`) : chaque exécution
+  remplace le contenu des tables `silver.*` en une transaction (rien ne change en
+  cas d'échec). Mêmes versions BRONZE, même configuration et même code donnent le
+  même contenu : une empreinte SHA-256 des lignes publiées (hors `_run_id`),
+  enregistrée dans `meta.silver_runs.details`, le prouve. Vérifié sur les données
+  réelles et par `tests/integration/test_silver_publication.py`.
 - Le hash de ligne dépend de la convention `json-array-utf8-v1` (enregistrée dans
   chaque lot) : la modifier impose une nouvelle version de convention.
 - Garanti par le test d'intégration `tests/integration/test_bronze_idempotence.py`

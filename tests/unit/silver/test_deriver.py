@@ -67,14 +67,14 @@ INCIDENTS = table(
 )
 
 
-def maintenance(related, types=None, machines=None, at=None):
+def maintenance(related, types=None, machines=None, at=None, incidents=INCIDENTS):
     n = len(related)
     f = frame("maintenance", related_incident_id=pd.array(related, dtype="string"))
     f.data = f.data.assign(
         machine_code=machines or ["M1"] * n, maintenance_at=at or [utc("2025-06-15 06:00")] * n,
         maintenance_type=types or ["REACTIVE"] * n,
     )
-    return derive(f, "maintenance", releves_incidents=INCIDENTS)
+    return derive(f, "maintenance", releves_incidents=incidents)
 
 
 def test_coherence_du_lien_saisi():
@@ -96,6 +96,18 @@ def test_incident_reconstruit_dans_les_48_h():
     assert inferred.iloc[0] == "INC-1"  # 20 h avant, même machine (INC-2 : autre machine)
     assert pd.isna(inferred.iloc[1])  # proactive : pas d'incident d'origine
     assert pd.isna(inferred.iloc[2])  # INC-3 est 68 h avant : hors fenêtre
+
+
+def test_aucun_incident():
+    """Table d'incidents vide (fichier vide ou entièrement écarté) : aucun lien, pas d'erreur."""
+    empty = table(
+        "releves_incidents", incident_id=pd.array([], dtype="string"), machine_code=pd.array([], dtype="string"),
+        incident_at=pd.array([], dtype="datetime64[us, UTC]"),
+    )
+    f = maintenance(["INC-1", None], incidents=empty)
+    assert f.data["incident_link_consistent"].tolist()[0] is False
+    assert pd.isna(f.data["incident_link_consistent"].iloc[1])
+    assert f.data["inferred_incident_id"].isna().all()
 
 
 def test_table_lue_pas_encore_calculee():

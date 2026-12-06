@@ -63,12 +63,30 @@ versions : [SemVer](https://semver.org/lang/fr/).
   (`SENSOR_GAP`, motif : bord de série, série trop longue, maintenance, appui sur
   une valeur atypique). Télémétrie réelle : aucune série de moins de 4 h, donc
   aucune valeur comblée ; seuil à revoir avec le métier (ADR 003).
+- Pipeline SILVER (`silver/pipeline.py`, `make silver`, commande `silver` du CLI) :
+  recalcul complet de toutes les tables dans l'ordre des dépendances, tout ou
+  rien (une erreur laisse `silver.*` inchangé, exécution FAILED avec le motif) ;
+  clé de pseudonymisation absente : arrêt avant toute lecture.
+- Publication idempotente (`silver/publisher.py`) : remplacement du contenu de
+  chaque table en une transaction, sous verrou ; quarantaine historisée par
+  exécution ; empreinte SHA-256 du contenu publié (hors `_run_id`) enregistrée
+  dans `meta.silver_runs.details`. Données réelles : 135 655 lignes publiées,
+  1 346 en quarantaine, empreintes identiques d'une exécution à l'autre.
+- Validation : clé primaire présente plusieurs fois (table sans règle de
+  dédoublonnage) -> tout le groupe en quarantaine (`primary_key_duplicate`) au lieu
+  d'un échec de la publication.
+
+### Corrigé
+
+- `incident_link_check_v1` : une table d'incidents vide (fichier vide ou
+  entièrement écarté) faisait échouer le calcul de la maintenance.
 
 ### Modifié
 
 - Décisions 001 à 004 : questions ouvertes tranchées, statuts mis à jour.
 - Tests d'intégration : base temporaire et sources générées partagées dans
-  `tests/integration/conftest.py`.
+  `tests/integration/conftest.py`, avec un jeu de valeurs valides pour SILVER
+  (`silver_overrides`).
 
 ## [0.1.0] - 2026-12-02 — BRONZE : ingestion des données brutes
 

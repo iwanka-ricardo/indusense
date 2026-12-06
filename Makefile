@@ -1,6 +1,6 @@
 # Indusense - commandes du projet. `make help` pour la liste.
 .DEFAULT_GOAL := help
-.PHONY: help env up down ps logs migrate revision check-schema schemas contracts bronze api test test-unit
+.PHONY: help env up down ps logs migrate revision check-schema schemas contracts bronze silver api test test-unit
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ contracts: ## Valide les contrats config/bronze/*.yml et config/silver/*.yml
 # --- Pipeline ---------------------------------------------------------------
 bronze: ## Ingestion BRONZE
 	uv run python -m indusense.cli bronze
+
+silver: ## Calcul et publication SILVER (recalcul complet, rejouable)
+	uv run python -m indusense.cli silver
 
 api: ## Lance l'API sur l'hôte (scrapée par Prometheus)
 	uv run python -m indusense.api.main
