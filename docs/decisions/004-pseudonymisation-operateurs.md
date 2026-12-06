@@ -55,6 +55,12 @@ colonnes BRONZE personnelles sont retirées du frame de travail : les étapes
 suivantes, la quarantaine et les rapports n'y ont plus accès. Jeu de référence :
 10 badges -> 10 pseudonymes distincts.
 
+Garantie : `tests/integration/test_bronze_to_silver.py` recherche des valeurs
+sentinelles de nom et de badge, présentes en BRONZE, dans tout le texte des
+tables `silver.*`, de `silver.quarantine`, de `meta.silver_runs` et des rapports
+SILVER : aucune ne doit y figurer. Vérifié par mutation (badge recopié en clair :
+le test échoue).
+
 Reste ouvert, sans effet sur la règle : 5 badges sont chacun associés à 2 noms
 différents (badge partagé, badge d'équipe ou erreur de saisie ?). À garder en tête
 pour interpréter les analyses par opérateur.

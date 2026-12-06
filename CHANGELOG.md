@@ -82,6 +82,12 @@ versions : [SemVer](https://semver.org/lang/fr/).
   statistiques des règles ; devenir des colonnes personnelles) et
   `silver_report.md` (synthèse lisible). Comptages seulement : aucune valeur de
   ligne ni motif de quarantaine.
+- Test d'intégration BRONZE -> SILVER de bout en bout
+  (`tests/integration/test_bronze_to_silver.py`) : deux passages donnent le même
+  contenu SILVER (comparé en base et par empreinte) ; les noms et badges
+  (sentinelles présentes en BRONZE) n'apparaissent ni dans `silver.*`, ni dans la
+  quarantaine, ni dans `meta.silver_runs`, ni dans les rapports ; le badge est
+  remplacé par son HMAC. Vérifié par mutation (badge recopié en clair : échec).
 
 ### Corrigé
 
